@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aero Data Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Varela+Round&family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a sky-and-grass world; frosted-glass panels float over it, glossy pill controls, one scrolling workspace with a glass sidebar. */
+:root{
+  --sky-top:#1b8fd9;
+  --sky-low:#bfeaff;
+  --aqua:#19b5d6;
+  --leaf:#3fbf3a;
+  --ink:#0d3550;
+  --ink-soft:#3c6680;
+  --glass:rgba(255,255,255,.58);
+  --glass-strong:rgba(255,255,255,.78);
+  --glass-edge:rgba(255,255,255,.9);
+  --shadow:0 10px 30px rgba(10,70,120,.22);
+  --good:#2f9e44; --warn:#e8930c; --bad:#d63a3a;
+  --font-display:"Varela Round","Segoe UI","Frutiger","Trebuchet MS",sans-serif;
+  --font-body:"Open Sans","Segoe UI","Frutiger",Tahoma,sans-serif;
+  --r-lg:22px; --r-md:14px; --r-pill:999px;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  font-family:var(--font-body); color:var(--ink); font-size:15px; line-height:1.5;
+  background:
+    radial-gradient(120% 60% at 50% 115%, #7ed957 0 30%, transparent 31%),
+    radial-gradient(90% 45% at 15% 112%, #4cc23f 0 35%, transparent 36%),
+    radial-gradient(60% 40% at 80% 0%, rgba(255,255,255,.55), transparent 60%),
+    linear-gradient(180deg,var(--sky-top) 0%, #4fb3ec 35%, var(--sky-low) 75%, #e9fbff 100%);
+  background-attachment:fixed;
+  min-height:100vh;
+}
+#bubbles{position:fixed;inset:0;pointer-events:none;z-index:0}
+.app{position:relative;z-index:1;display:grid;grid-template-columns:230px 1fr;gap:20px;max-width:1320px;margin:0 auto;padding:20px}
+@media (max-width:900px){.app{grid-template-columns:1fr}}
+
+/* Glass */
+.glass{background:var(--glass);backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);
+  border:1px solid var(--glass-edge);border-radius:var(--r-lg);box-shadow:var(--shadow), inset 0 1px 0 rgba(255,255,255,.95);position:relative}
+.glass::before{content:"";position:absolute;inset:1px 1px 55% 1px;border-radius:calc(var(--r-lg) - 1px) calc(var(--r-lg) - 1px) 40% 40%/calc(var(--r-lg) - 1px) calc(var(--r-lg) - 1px) 18px 18px;
+  background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0));pointer-events:none}
+.glass > *{position:relative}
+
+/* Sidebar */
+aside{padding:18px;align-self:start;position:sticky;top:20px}
+@media (max-width:900px){aside{position:static}}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+.orb{width:42px;height:42px;border-radius:50%;flex:none;
+  background:radial-gradient(circle at 35% 28%,#fff 0 12%,transparent 30%),radial-gradient(circle at 50% 60%,#5ff0ff,#0b84d6 70%,#065a9c);
+  box-shadow:0 4px 10px rgba(6,90,156,.45), inset 0 -4px 8px rgba(0,40,90,.35)}
+.brand h1{font-family:var(--font-display);font-size:20px;margin:0;line-height:1.1}
+.brand small{color:var(--ink-soft);font-size:12px}
+nav ul{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+nav a{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:var(--r-md);color:var(--ink);text-decoration:none;font-weight:600}
+nav a:hover,nav a:focus-visible{background:rgba(255,255,255,.7)}
+nav .dot{width:10px;height:10px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,var(--aqua) 60%)}
+.side-note{margin-top:18px;font-size:12.5px;color:var(--ink-soft);border-top:1px solid rgba(13,53,80,.12);padding-top:12px}
+
+main{display:grid;gap:20px;min-width:0}
+section{padding:22px;scroll-margin-top:20px}
+h2{font-family:var(--font-display);font-weight:400;font-size:22px;margin:0 0 4px;text-wrap:balance}
+h3{font-family:var(--font-display);font-weight:400;font-size:17px;margin:0 0 8px}
+.lede{color:var(--ink-soft);margin:0 0 16px;max-width:65ch}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+
+/* Hero */
+.hero{display:flex;flex-wrap:wrap;gap:18px;justify-content:space-between;align-items:center}
+.hero h2{font-size:28px}
+.status{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:var(--r-pill);background:var(--glass-strong);border:1px solid #fff;font-size:13px;font-weight:600}
+.status i{width:9px;height:9px;border-radius:50%;background:var(--good);box-shadow:0 0 6px var(--good)}
+.status.sample i{background:var(--warn);box-shadow:0 0 6px var(--warn)}
+
+/* Glossy buttons */
+.btn{--h:200;font:600 14px var(--font-body);color:#fff;border:1px solid hsl(var(--h) 80% 30%);border-radius:var(--r-pill);
+  padding:9px 18px;cursor:pointer;position:relative;overflow:hidden;text-shadow:0 1px 1px rgba(0,0,0,.3);
+  background:linear-gradient(180deg,hsl(var(--h) 85% 62%),hsl(var(--h) 85% 42%) 55%,hsl(var(--h) 90% 48%));
+  box-shadow:0 3px 8px hsl(var(--h) 80% 30% / .35), inset 0 1px 0 rgba(255,255,255,.6)}
+.btn::before{content:"";position:absolute;left:6%;right:6%;top:1px;height:48%;border-radius:var(--r-pill);
+  background:linear-gradient(180deg,rgba(255,255,255,.85),rgba(255,255,255,.12))}
+.btn span{position:relative}
+.btn:hover{filter:brightness(1.08)}
+.btn:active{transform:translateY(1px)}
+.btn:focus-visible,select:focus-visible,input:focus-visible,nav a:focus-visible{outline:3px solid #ffd43b;outline-offset:2px}
+.btn.green{--h:115}
+.btn.ghost{--h:205;color:var(--ink);text-shadow:none;border-color:#9fd3ef;background:linear-gradient(180deg,#fff,#dff3fc 55%,#eaf8ff)}
+
+select,input[type=number]{font:600 14px var(--font-body);color:var(--ink);padding:8px 12px;border-radius:var(--r-pill);
+  border:1px solid #9fd3ef;background:linear-gradient(180deg,#fff,#eef9ff);box-shadow:inset 0 1px 2px rgba(0,60,100,.12)}
+label{font-size:13px;font-weight:600;color:var(--ink-soft)}
+
+/* KPI orbs */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px}
+.kpi{padding:16px;display:flex;gap:14px;align-items:center}
+.kpi .bub{width:54px;height:54px;border-radius:50%;flex:none;display:grid;place-items:center;font:700 13px var(--font-body);color:#fff;
+  background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.95) 0 10%,transparent 30%),radial-gradient(circle at 50% 65%,var(--c1),var(--c2) 75%);
+  box-shadow:0 4px 10px rgba(0,60,100,.3), inset 0 -5px 10px rgba(0,0,0,.18)}
+.kpi b{display:block;font:400 26px var(--font-display);font-variant-numeric:tabular-nums;line-height:1.1}
+.kpi span{font-size:12.5px;color:var(--ink-soft)}
+
+/* Drop zone + tables */
+.drop{border:2px dashed #7cc6ec;border-radius:var(--r-md);padding:18px;text-align:center;background:rgba(255,255,255,.45);color:var(--ink-soft)}
+.drop.over{background:rgba(160,230,255,.6);border-color:var(--aqua)}
+.tablewrap{overflow-x:auto;border-radius:var(--r-md);border:1px solid #cfeaf7;background:rgba(255,255,255,.75);margin-top:14px}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 10px;text-align:left;white-space:nowrap;border-bottom:1px solid #e3f2fa}
+thead th{position:sticky;top:0;background:linear-gradient(180deg,#f4fbff,#d7effb);color:var(--ink);font-weight:700}
+td.num,th.num{text-align:right}
+.chip{display:inline-block;font-size:11px;font-weight:700;padding:1px 8px;border-radius:var(--r-pill);margin-left:6px;vertical-align:middle}
+.chip.n{background:#d3f5d0;color:#1d6b19}.chip.t{background:#dcecff;color:#174e8c}
+.chip.miss{background:#ffe8c7;color:#8a4b00}
+
+.chartbox{position:relative;height:300px;background:rgba(255,255,255,.7);border-radius:var(--r-md);border:1px solid #cfeaf7;padding:10px}
+.metrics{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.metric{padding:6px 12px;border-radius:var(--r-pill);background:var(--glass-strong);border:1px solid #fff;font-size:13px;font-variant-numeric:tabular-nums}
+.slot{border:1px dashed #8ccbe8;border-radius:var(--r-md);padding:14px;background:rgba(255,255,255,.4)}
+.slot h3{margin-bottom:4px}
+.slot p{margin:0;font-size:13.5px;color:var(--ink-soft)}
+.tag{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#0a6f99}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.card{padding:14px;border-radius:var(--r-md);background:rgba(255,255,255,.7);border:1px solid #fff;box-shadow:0 2px 8px rgba(0,60,100,.1)}
+.card p{margin:4px 0 8px;font-size:13.5px;color:var(--ink-soft)}
+.card a{color:#0a63b0;font-weight:600;font-size:13.5px;word-break:break-all}
+pre{margin:10px 0 0;padding:12px;border-radius:var(--r-md);background:#0d2f47;color:#cdeeff;font-size:12.5px;overflow-x:auto}
+.note{font-size:12.5px;color:var(--ink-soft);margin-top:10px}
+footer{text-align:center;font-size:12.5px;color:#fff;text-shadow:0 1px 2px rgba(0,60,0,.5);padding:8px 0 4px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<canvas id="bubbles" aria-hidden="true"></canvas>
+<div class="app">
+  <aside class="glass">
+    <div class="brand"><div class="orb" aria-hidden="true"></div><div><h1>Aero Data Lab</h1><small>Analytics workspace</small></div></div>
+    <nav aria-label="Sections"><ul>
+      <li><a href="#overview"><span class="dot"></span>Overview</a></li>
+      <li><a href="#data"><span class="dot"></span>Dataset</a></li>
+      <li><a href="#descriptive"><span class="dot"></span>Descriptive</a></li>
+      <li><a href="#predictive"><span class="dot"></span>Predictive</a></li>
+      <li><a href="#sources"><span class="dot"></span>Data sources</a></li>
+    </ul></nav>
+    <p class="side-note">Data stays in your browser. Nothing you load is uploaded anywhere.</p>
+  </aside>
+
+  <main>
+    <section id="overview" class="glass">
+      <div class="hero">
+        <div>
+          <h2>Explore any CSV, then forecast it</h2>
+          <p class="lede">Load a government dataset such as a PSA OpenSTAT export. The page profiles every column, charts it and fits a baseline trend forecast.</p>
+          <div class="row">
+            <button class="btn" id="btnLoad" type="button"><span>Load CSV</span></button>
+            <button class="btn ghost" id="btnSample" type="button"><span>Reset to sample</span></button>
+            <input type="file" id="file" accept=".csv,text/csv" hidden>
+          </div>
+        </div>
+        <div class="status sample" id="status"><i></i><span id="statusText">Sample data loaded</span></div>
+      </div>
+      <div class="kpis" style="margin-top:18px">
+        <div class="kpi glass"><div class="bub" style="--c1:#5fd3ff;--c2:#0a7fc9">ROW</div><div><b id="kRows">0</b><span>Rows</span></div></div>
+        <div class="kpi glass"><div class="bub" style="--c1:#8ef07a;--c2:#2a9a1f">COL</div><div><b id="kCols">0</b><span>Columns</span></div></div>
+        <div class="kpi glass"><div class="bub" style="--c1:#7fe9e0;--c2:#108d93">NUM</div><div><b id="kNum">0</b><span>Numeric columns</span></div></div>
+        <div class="kpi glass"><div class="bub" style="--c1:#ffd27a;--c2:#d97a06">N/A</div><div><b id="kMiss">0%</b><span>Missing cells</span></div></div>
+      </div>
+    </section>
+
+    <section id="data" class="glass">
+      <h2>Dataset</h2>
+      <p class="lede">Drop a CSV here. The first column is used as the period or label when it isn't numeric. PSA blanks such as “..” count as missing.</p>
+      <div class="drop" id="drop">Drag and drop a .csv file here, or use <strong>Load CSV</strong> above.</div>
+      <div class="tablewrap" style="max-height:340px"><table id="preview"></table></div>
+      <p class="note" id="previewNote"></p>
+    </section>
+
+    <section id="descriptive" class="glass">
+      <h2>Descriptive statistics</h2>
+      <p class="lede">Summary of every numeric column, plus a chart of the column you pick.</p>
+      <div class="tablewrap"><table id="stats"></table></div>
+      <div class="row" style="margin:16px 0 10px">
+        <label for="descCol">Column</label><select id="descCol"></select>
+        <label for="descType">Chart</label>
+        <select id="descType"><option value="line">Line over rows</option><option value="hist">Histogram</option></select>
+      </div>
+      <div class="chartbox"><canvas id="descChart" aria-label="Chart of the selected column"></canvas></div>
+    </section>
+
+    <section id="predictive" class="glass">
+      <h2>Predictive</h2>
+      <p class="lede">Baseline model: a least-squares linear trend on row order, with an optional seasonal adjustment. Use it as the benchmark that fancier models must beat.</p>
+      <div class="row" style="margin-bottom:12px">
+        <label for="predCol">Target</label><select id="predCol"></select>
+        <label for="horizon">Periods ahead</label><input type="number" id="horizon" min="1" max="60" value="8" style="width:90px">
+        <label for="season">Season length</label>
+        <select id="season"><option value="0">None</option><option value="4" selected>4 (quarterly)</option><option value="12">12 (monthly)</option></select>
+        <button class="btn green" id="btnFit" type="button"><span>Run forecast</span></button>
+      </div>
+      <div class="chartbox"><canvas id="predChart" aria-label="History and forecast"></canvas></div>
+      <div class="metrics" id="predMetrics"></div>
+      <h3 style="margin-top:20px">Model slots for later</h3>
+      <div class="grid2">
+        <div class="slot"><span class="tag">Slot · time series</span><h3>SARIMA / Prophet</h3><p>Run Python in the browser with Pyodide (statsmodels), or call your own backend. Compare its error against the baseline above.</p></div>
+        <div class="slot"><span class="tag">Slot · machine learning</span><h3>Regression and clustering</h3><p>Predict a target from other columns, or group provinces with k-means. Add the feature-importance and cluster charts here.</p></div>
+      </div>
+    </section>
+
+    <section id="sources" class="glass">
+      <h2>Data sources and references</h2>
+      <p class="lede">These are free Philippine and global data sources to plug in. Live API calls are blocked inside this Claude preview but work once you host the page yourself. Until then, download CSVs and load them above.</p>
+      <div class="cards">
+        <div class="card"><span class="tag">API · PSA</span><h3>PSA OpenSTAT (PxWeb)</h3><p>Time series from the Philippine Statistics Authority, including prices, agriculture and national accounts. No key needed. Ask for CSV output.</p><a href="https://openstat.psa.gov.ph/PXWeb/api/v1/en/DB">openstat.psa.gov.ph/PXWeb/api/v1/en/DB</a></div>
+        <div class="card"><span class="tag">Portal</span><h3>Open Data Philippines</h3><p>Datasets published by national government agencies, mostly as CSV and XLS files.</p><a href="https://data.gov.ph">data.gov.ph</a></div>
+        <div class="card"><span class="tag">API · global</span><h3>World Bank Indicators</h3><p>Philippine indicators such as GDP, inflation and remittances from 1960. JSON, no key.</p><a href="https://api.worldbank.org/v2/country/PHL/indicator/NY.GDP.MKTP.CD?format=json">api.worldbank.org/v2/country/PHL/…</a></div>
+        <div class="card"><span class="tag">Design reference</span><h3>Make Aero</h3><p>Generators for glossy buttons, orbs and glass window frames.</p><a href="https://makeaero.com">makeaero.com</a></div>
+        <div class="card"><span class="tag">Design reference</span><h3>7-aero-stylesheet</h3><p>MIT-licensed CSS that recreates Windows 7 and Frutiger Aero widgets.</p><a href="https://github.com/z2r-yt/7-aero-stylesheet">github.com/z2r-yt/7-aero-stylesheet</a></div>
+        <div class="card"><span class="tag">Design reference</span><h3>Frutiger Aero resources</h3><p>Free fonts, Figma kits, palettes and vectors for the look.</p><a href="https://www.designpieces.com/2026/08/frutiger-aero-design-resources/">designpieces.com — Frutiger Aero resources</a></div>
+      </div>
+      <h3 style="margin-top:18px">Fetch a PSA table as CSV (for a self-hosted copy)</h3>
+<pre><code>// Palay production by province (PSA table 2E4EVCP0)
+const url = "https://openstat.psa.gov.ph/PXWeb/api/v1/en/DB/2E/CS/0012E4EVCP0.px";
+const body = { query: [
+  { code: "Ecosystem/Croptype", selection: { filter: "item", values: ["2"] } },
+  { code: "Period", selection: { filter: "item", values: ["0","1","3","4"] } }
+], response: { format: "csv" } };
+const csv = await (await fetch(url, { method: "POST", body: JSON.stringify(body) })).text();
+loadCsvText(csv, "PSA palay production");</code></pre>
+    </section>
+    <footer>Aero Data Lab template · Chart.js and PapaParse · Sample data is synthetic</footer>
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+/* ---------- Decorative bubbles ---------- */
+(function(){
+  const c=document.getElementById('bubbles'),x=c.getContext('2d');
+  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let W,H,bs=[];
+  function size(){W=c.width=innerWidth;H=c.height=innerHeight;bs=Array.from({length:22},()=>({x:Math.random()*W,y:Math.random()*H,r:6+Math.random()*28,v:.15+Math.random()*.45}))}
+  function draw(){
+    x.clearRect(0,0,W,H);
+    for(const b of bs){
+      const g=x.createRadialGradient(b.x-b.r*.35,b.y-b.r*.4,b.r*.1,b.x,b.y,b.r);
+      g.addColorStop(0,'rgba(255,255,255,.75)');g.addColorStop(.35,'rgba(255,255,255,.08)');g.addColorStop(.9,'rgba(140,220,255,.25)');g.addColorStop(1,'rgba(255,255,255,.6)');
+      x.fillStyle=g;x.beginPath();x.arc(b.x,b.y,b.r,0,7);x.fill();
+      if(!still){b.y-=b.v;b.x+=Math.sin(b.y/40)*.2;if(b.y<-b.r){b.y=H+b.r;b.x=Math.random()*W}}
+    }
+    if(!still)requestAnimationFrame(draw);
+  }
+  addEventListener('resize',()=>{size();if(still)draw()});size();draw();
+})();
+
+/* ---------- Data model ---------- */
+const MISSING=new Set(['','..','...','-','—','NA','N/A','na','n/a','null']);
+let DATA={name:'',headers:[],rows:[],numeric:[],labelCol:null};
+const $=id=>document.getElementById(id);
+const fmt=v=>v==null||isNaN(v)?'—':Math.abs(v)>=1e6?v.toLocaleString(undefined,{maximumFractionDigits:0}):v.toLocaleString(undefined,{maximumFractionDigits:2});
+const toNum=s=>{if(s==null)return NaN;const t=String(s).trim();if(MISSING.has(t))return NaN;const n=Number(t.replace(/,/g,''));return n};
+
+function sampleCsv(){
+  // Synthetic demo series: trend + quarterly seasonality + deterministic noise.
+  let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647-.5};
+  const lines=['period,sample_output,sample_price,sample_category'];
+  for(let y=2015;y<=2024;y++)for(let q=1;q<=4;q++){
+    const t=(y-2015)*4+q, season=[-6,4,-2,9][q-1];
+    const out=(100+t*1.8+season+rnd()*6).toFixed(1);
+    const price=(20+t*.35+rnd()*1.5).toFixed(2);
+    const cat=['A','B','C'][t%3];
+    lines.push(`${y}-Q${q},${(y===2020&&q===2)?'..':out},${price},${cat}`);
+  }
+  return lines.join('\n');
+}
+
+function loadCsvText(text,name){
+  const p=Papa.parse(text.trim(),{skipEmptyLines:true});
+  if(!p.data.length){setStatus('That file has no rows. Check it is a comma-separated CSV.',false,true);return}
+  const headers=p.data[0].map((h,i)=>String(h).trim()||`column_${i+1}`);
+  const rows=p.data.slice(1).filter(r=>r.some(v=>String(v).trim()!==''));
+  const numeric=headers.map((_,ci)=>{let n=0,filled=0;for(const r of rows){const v=r[ci];if(!MISSING.has(String(v??'').trim())){filled++;if(!isNaN(toNum(v)))n++}}return filled>0&&n/filled>=.9});
+  const labelCol=numeric[0]?null:0;
+  DATA={name,headers,rows,numeric,labelCol};
+  renderAll();
+  setStatus(name,name.startsWith('Synthetic'));
+}
+function setStatus(text,isSample,isErr){
+  const s=$('status');s.className='status'+(isSample||isErr?' sample':'');$('statusText').textContent=text;
+}
+
+/* ---------- Rendering ---------- */
+function renderAll(){renderKpis();renderPreview();renderStats();fillSelects();drawDesc();runForecast()}
+function renderKpis(){
+  const {headers,rows,numeric}=DATA;let miss=0;
+  for(const r of rows)for(let i=0;i<headers.length;i++)if(MISSING.has(String(r[i]??'').trim()))miss++;
+  $('kRows').textContent=rows.length.toLocaleString();$('kCols').textContent=headers.length;
+  $('kNum').textContent=numeric.filter(Boolean).length;
+  $('kMiss').textContent=(rows.length?(miss/(rows.length*headers.length)*100):0).toFixed(1)+'%';
+}
+function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function renderPreview(){
+  const {headers,rows,numeric}=DATA,show=rows.slice(0,50);
+  let h='<thead><tr>'+headers.map((x,i)=>`<th class="${numeric[i]?'num':''}">${esc(x)}<span class="chip ${numeric[i]?'n':'t'}">${numeric[i]?'num':'text'}</span></th>`).join('')+'</tr></thead><tbody>';
+  for(const r of show)h+='<tr>'+headers.map((_,i)=>{const v=r[i];const m=MISSING.has(String(v??'').trim());return `<td class="${numeric[i]?'num':''}">${m?'<span class="chip miss">missing</span>':esc(v)}</td>`}).join('')+'</tr>';
+  $('preview').innerHTML=h+'</tbody>';
+  $('previewNote').textContent=`Showing ${show.length} of ${rows.length.toLocaleString()} rows.`;
+}
+function colValues(ci){return DATA.rows.map(r=>toNum(r[ci]))}
+function describe(vals){
+  const v=vals.filter(x=>!isNaN(x)).sort((a,b)=>a-b),n=v.length;
+  if(!n)return{n:0,miss:vals.length};
+  const q=p=>{const i=(n-1)*p,lo=Math.floor(i),hi=Math.ceil(i);return v[lo]+(v[hi]-v[lo])*(i-lo)};
+  const mean=v.reduce((a,b)=>a+b,0)/n;
+  const sd=n>1?Math.sqrt(v.reduce((a,b)=>a+(b-mean)**2,0)/(n-1)):0;
+  return{n,miss:vals.length-n,mean,sd,min:v[0],q1:q(.25),med:q(.5),q3:q(.75),max:v[n-1],cv:mean?sd/Math.abs(mean)*100:NaN};
+}
+function renderStats(){
+  const cols=['Column','Count','Missing','Mean','Std dev','Min','Q1','Median','Q3','Max','CV %'];
+  let h='<thead><tr>'+cols.map((c,i)=>`<th class="${i?'num':''}">${c}</th>`).join('')+'</tr></thead><tbody>';
+  DATA.headers.forEach((name,ci)=>{if(!DATA.numeric[ci])return;const s=describe(colValues(ci));
+    h+=`<tr><td>${esc(name)}</td>`+[s.n,s.miss,s.mean,s.sd,s.min,s.q1,s.med,s.q3,s.max,s.cv].map(x=>`<td class="num">${fmt(x)}</td>`).join('')+'</tr>'});
+  $('stats').innerHTML=h+'</tbody>';
+}
+function fillSelects(){
+  for(const id of ['descCol','predCol']){
+    const sel=$(id);sel.innerHTML='';
+    DATA.headers.forEach((n,i)=>{if(DATA.numeric[i])sel.add(new Option(n,i))});
+  }
+}
+
+/* ---------- Charts ---------- */
+const css=getComputedStyle(document.documentElement);
+Chart.defaults.font.family=css.getPropertyValue('--font-body');
+Chart.defaults.color=css.getPropertyValue('--ink-soft').trim();
+Chart.defaults.borderColor='rgba(13,53,80,.08)';
+let descChart,predChart;
+function labels(){return DATA.rows.map((r,i)=>DATA.labelCol!=null?r[DATA.labelCol]:i+1)}
+function areaFill(ctx,top,bottom){const g=ctx.createLinearGradient(0,0,0,300);g.addColorStop(0,top);g.addColorStop(1,bottom);return g}
+
+function drawDesc(){
+  const ci=+$('descCol').value,type=$('descType').value,ctx=$('descChart').getContext('2d');
+  descChart&&descChart.destroy();
+  if(isNaN(ci)){return}
+  const vals=colValues(ci);
+  if(type==='hist'){
+    const v=vals.filter(x=>!isNaN(x));if(!v.length)return;
+    const bins=Math.min(20,Math.max(5,Math.ceil(Math.sqrt(v.length))));
+    const lo=Math.min(...v),hi=Math.max(...v),w=(hi-lo)/bins||1,counts=Array(bins).fill(0);
+    v.forEach(x=>counts[Math.min(bins-1,Math.floor((x-lo)/w))]++);
+    descChart=new Chart(ctx,{type:'bar',data:{labels:counts.map((_,i)=>`${fmt(lo+i*w)}–${fmt(lo+(i+1)*w)}`),
+      datasets:[{label:'Count',data:counts,backgroundColor:areaFill(ctx,'#5fd3ff','#0a7fc9'),borderRadius:6}]},
+      options:{maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{precision:0}}}}});
+  }else{
+    descChart=new Chart(ctx,{type:'line',data:{labels:labels(),datasets:[{label:DATA.headers[ci],data:vals.map(x=>isNaN(x)?null:x),
+      borderColor:'#0a7fc9',backgroundColor:areaFill(ctx,'rgba(95,211,255,.45)','rgba(95,211,255,0)'),fill:true,tension:.3,pointRadius:2,spanGaps:false}]},
+      options:{maintainAspectRatio:false,plugins:{legend:{display:false}}}});
+  }
+}
+
+/* ---------- Baseline forecast ---------- */
+function runForecast(){
+  const ci=+$('predCol').value,H=Math.max(1,Math.min(60,+$('horizon').value||8)),S=+$('season').value;
+  const ctx=$('predChart').getContext('2d');predChart&&predChart.destroy();
+  if(isNaN(ci)){$('predMetrics').innerHTML='';return}
+  const y=colValues(ci),idx=y.map((v,i)=>i).filter(i=>!isNaN(y[i]));
+  if(idx.length<3){$('predMetrics').innerHTML='<span class="metric">Needs at least 3 numeric values.</span>';return}
+  // OLS on row index
+  const n=idx.length,mx=idx.reduce((a,b)=>a+b,0)/n,my=idx.reduce((a,i)=>a+y[i],0)/n;
+  let sxy=0,sxx=0;idx.forEach(i=>{sxy+=(i-mx)*(y[i]-my);sxx+=(i-mx)**2});
+  const b=sxx?sxy/sxx:0,a=my-b*mx,trend=i=>a+b*i;
+  // seasonal offsets = mean residual per season position
+  const seas=Array(S||1).fill(0);
+  if(S>1&&n>=2*S){const sum=Array(S).fill(0),cnt=Array(S).fill(0);idx.forEach(i=>{sum[i%S]+=y[i]-trend(i);cnt[i%S]++});for(let k=0;k<S;k++)seas[k]=cnt[k]?sum[k]/cnt[k]:0}
+  const fit=i=>trend(i)+(S>1?seas[i%S]:0);
+  let sse=0,sst=0,sae=0;idx.forEach(i=>{const e=y[i]-fit(i);sse+=e*e;sae+=Math.abs(e);sst+=(y[i]-my)**2});
+  const r2=sst?1-sse/sst:NaN,rmse=Math.sqrt(sse/n),mae=sae/n;
+  const N=y.length,lab=labels().map(String);
+  for(let h=1;h<=H;h++)lab.push(`+${h}`);
+  const hist=y.map(v=>isNaN(v)?null:v).concat(Array(H).fill(null));
+  const fitted=y.map((_,i)=>fit(i)).concat(Array(H).fill(null));
+  const fc=Array(N-1).fill(null).concat([fit(N-1)]).concat(Array.from({length:H},(_,h)=>fit(N+h)));
+  const band=1.96*rmse;
+  const up=Array(N-1).fill(null).concat([fit(N-1)]).concat(Array.from({length:H},(_,h)=>fit(N+h)+band));
+  const dn=Array(N-1).fill(null).concat([fit(N-1)]).concat(Array.from({length:H},(_,h)=>fit(N+h)-band));
+  predChart=new Chart(ctx,{type:'line',data:{labels:lab,datasets:[
+    {label:'Actual',data:hist,borderColor:'#0a7fc9',pointRadius:2,tension:.25},
+    {label:'Fitted',data:fitted,borderColor:'rgba(13,53,80,.35)',borderDash:[4,4],pointRadius:0},
+    {label:'Upper 95%',data:up,borderColor:'transparent',pointRadius:0,fill:false},
+    {label:'Forecast range',data:dn,borderColor:'transparent',backgroundColor:'rgba(63,191,58,.18)',pointRadius:0,fill:'-1'},
+    {label:'Forecast',data:fc,borderColor:'#2f9e44',borderWidth:2.5,pointRadius:3,pointBackgroundColor:'#2f9e44'}
+  ]},options:{maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+    plugins:{legend:{labels:{filter:i=>i.text!=='Upper 95%'}}}}});
+  $('predMetrics').innerHTML=[
+    ['R²',fmt(r2)],['RMSE',fmt(rmse)],['MAE',fmt(mae)],['Slope per period',fmt(b)],
+    ['Next value',fmt(fit(N))],['Season',S>1&&n>=2*S?`${S} periods`:'off']
+  ].map(([k,v])=>`<span class="metric"><strong>${k}</strong> ${v}</span>`).join('');
+}
+
+/* ---------- Wiring ---------- */
+$('btnLoad').onclick=()=>$('file').click();
+$('btnSample').onclick=()=>loadCsvText(sampleCsv(),'Synthetic sample data');
+$('file').onchange=e=>readFile(e.target.files[0]);
+function readFile(f){if(!f)return;const r=new FileReader();r.onload=()=>loadCsvText(r.result,f.name);r.onerror=()=>setStatus('Could not read that file. Try saving it again as CSV.',false,true);r.readAsText(f)}
+const drop=$('drop');
+['dragenter','dragover'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('over')}));
+['dragleave','drop'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove('over')}));
+drop.addEventListener('drop',e=>readFile(e.dataTransfer.files[0]));
+$('descCol').onchange=drawDesc;$('descType').onchange=drawDesc;
+$('btnFit').onclick=runForecast;$('predCol').onchange=runForecast;$('season').onchange=runForecast;
+
+loadCsvText(sampleCsv(),'Synthetic sample data');
+</script>
+</body>
+</html>
