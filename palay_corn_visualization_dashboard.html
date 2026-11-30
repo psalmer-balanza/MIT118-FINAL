@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Palay and Corn Data Visualization Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root { --ink:#1f2937; --muted:#64748b; --line:#e2e8f0; --panel:#fff; --bg:#f4f7fb; }
+* { box-sizing:border-box; }
+body { margin:0; font-family:Arial,Helvetica,sans-serif; background:var(--bg); color:var(--ink); }
+header { padding:28px 5vw 20px; background:#16324f; color:white; }
+header h1 { margin:0 0 8px; font-size:clamp(23px,3vw,34px); }
+header p { margin:0; color:#dbeafe; line-height:1.5; }
+main { max-width:1400px; margin:auto; padding:22px 20px 42px; }
+.kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:14px; margin-bottom:18px; }
+.kpi,.panel { background:var(--panel); border:1px solid var(--line); border-radius:12px; box-shadow:0 2px 8px rgba(15,23,42,.04); }
+.kpi { padding:16px; }
+.kpi .label { color:var(--muted); font-size:13px; }
+.kpi .value { font-size:25px; font-weight:700; margin-top:8px; }
+.grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+.panel { padding:18px; min-height:350px; }
+.panel h2 { margin:0 0 6px; font-size:18px; }
+.panel p { margin:0 0 12px; color:var(--muted); font-size:13px; line-height:1.45; }
+.canvas-wrap { position:relative; height:275px; }
+.wide { grid-column:1 / -1; }
+.note { margin-top:18px; padding:16px 18px; background:#fff; border:1px solid var(--line); border-radius:12px; color:#475569; font-size:13px; line-height:1.6; }
+@media(max-width:800px) { .grid { grid-template-columns:1fr; } .wide { grid-column:auto; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Palay and Corn Production in the Philippines</h1>
+  <p>Interactive JavaScript dashboard based on the uploaded combined dataset. Annual national and regional records are used to avoid mixing quarterly, semester, and annual observations.</p>
+</header>
+<main>
+  <section class="kpis">
+    <div class="kpi"><div class="label">Source records</div><div class="value" id="records"></div></div>
+    <div class="kpi"><div class="label">Variables / fields</div><div class="value" id="fields"></div></div>
+    <div class="kpi"><div class="label">Latest year with annual values</div><div class="value" id="latest"></div></div>
+    <div class="kpi"><div class="label">Regional observations in latest year</div><div class="value" id="regional"></div></div>
+  </section>
+  <section class="grid">
+    <article class="panel">
+      <h2>1. Bar Graph — Production by Crop</h2>
+      <p>Palay and Corn national production in the latest year with available annual data (metric tons).</p>
+      <div class="canvas-wrap"><canvas id="barChart"></canvas></div>
+    </article>
+    <article class="panel">
+      <h2>2. Line Graph — Production Trend</h2>
+      <p>Annual national production trends for Palay and Corn (metric tons).</p>
+      <div class="canvas-wrap"><canvas id="lineChart"></canvas></div>
+    </article>
+    <article class="panel">
+      <h2>3. Pie Chart — Production Share</h2>
+      <p>Share of total Palay and Corn production in the latest year.</p>
+      <div class="canvas-wrap"><canvas id="pieChart"></canvas></div>
+    </article>
+    <article class="panel">
+      <h2>4. Doughnut Chart — Harvested Area</h2>
+      <p>Comparison of Palay and Corn harvested area in the latest year (hectares).</p>
+      <div class="canvas-wrap"><canvas id="doughnutChart"></canvas></div>
+    </article>
+    <article class="panel">
+      <h2>5. Horizontal Bar Graph — Top 10 Regions</h2>
+      <p>Combined Palay and Corn production by region in the latest year (metric tons).</p>
+      <div class="canvas-wrap"><canvas id="regionChart"></canvas></div>
+    </article>
+    <article class="panel">
+      <h2>6. Scatter Plot — Regional Yield vs. Harvested Area</h2>
+      <p>Each point represents one crop in one region. Yield is calculated as production divided by harvested area (metric tons per hectare).</p>
+      <div class="canvas-wrap"><canvas id="scatterChart"></canvas></div>
+    </article>
+  </section>
+  <div class="note">
+    <strong>Data handling and interpretation notes</strong><br>
+    • The source file contains <span id="recordsNote"></span> rows and 14 fields, spanning 1987–2026. 2026 annual national production/area values are missing, so the dashboard uses the latest available annual year, <span id="latestNote"></span>.<br>
+    • The dataset includes province, region, and national levels, as well as quarterly, semester, and annual records. These levels and periods should not be added together because this would double-count the same production. Trend and crop comparison charts use national annual records; the regional chart and scatter plot use regional annual records.<br>
+    • Yield in the scatter plot is recalculated as production ÷ harvested area. Missing values are excluded from the relevant chart. Source-reported yield is not summed across categories.
+    <br>• The chart library is loaded from the Chart.js CDN, so an internet connection is required to render the interactive charts in a browser.
+  </div>
+</main>
+<script>
+const D = {"latestYear": 2025, "years": [1987, 1988, 1989, 1990, 1991, 1992, 1993, 1994, 1995, 1996, 1997, 1998, 1999, 2000, 2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009, 2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025], "series": {"Palay": [8539852.0, 8971030.0, 9458772.0, 9319276.0, 9673262.0, 9128940.0, 9434208.0, 10538054.0, 10540649.0, 11283568.0, 11268963.0, 8554824.0, 11786625.0, 12389412.0, 12954870.0, 13270653.0, 13499884.0, 14496784.0, 14603005.0, 15326706.0, 16240194.0, 16815548.0, 16266416.0, 15772319.0, 16684062.0, 18032525.0, 18439420.0, 18967826.0, 18149838.0, 17627245.0, 19276347.0, 19066094.0, 18814827.0, 19294856.0, 19960170.0, 19756513.0, 20059562.0, 19087135.0, 19674390.0], "Corn": [4278119.0, 4427951.0, 4522195.0, 4853891.0, 4655026.0, 4618854.0, 4797977.0, 4519246.0, 4128510.0, 4151332.0, 4332417.0, 3823184.0, 4584593.0, 4511104.0, 4525012.0, 4319262.0, 4615625.0, 5413386.0, 5253160.0, 6082109.0, 6736940.0, 6928225.0, 7034033.0, 6376796.0, 6971221.0, 7407068.0, 7377293.0, 7770603.0, 7518756.0, 7218817.0, 7914908.0, 7771919.0, 7978845.0, 8118546.0, 8287191.0, 8255610.0, 8405004.0, 8138178.0, 8318912.0]}, "cropLabels": ["Corn", "Palay"], "cropProduction": [8318912, 19674390], "cropArea": [2439109, 4748885], "subtypeLabels": ["Irrigated Palay", "Rainfed Palay", "Palay", "White Corn", "Yellow Corn", "Corn"], "subtypeValues": [15153428, 4520962, 19674390, 1960502, 6358409, 8318912], "regionLabels": ["REGION II (CAGAYAN VALLEY)", "REGION III (CENTRAL LUZON)", "REGION I (ILOCOS REGION)", "REGION X (NORTHERN MINDANAO)", "REGION XII (SOCCSKSARGEN)", "BANGSAMORO AUTONOMOUS REGION IN MUSLIM MINDANAO (BARMM)", "REGION VI (WESTERN VISAYAS)", "REGION V (BICOL REGION)", "MIMAROPA REGION", "REGION IX (ZAMBOANGA PENINSULA)"], "regionValues": [4967756, 3790659, 2535927, 2363013, 2290508, 2212539, 1687617, 1473473, 1440199, 953665], "scatter": [{"x": 89803.2, "y": 3.778, "label": "CORDILLERA ADMINISTRATIVE REGION (CAR) – Palay"}, {"x": 413019.3, "y": 4.755, "label": "REGION I (ILOCOS REGION) – Palay"}, {"x": 617122.4, "y": 4.885, "label": "REGION II (CAGAYAN VALLEY) – Palay"}, {"x": 687077.3, "y": 5.154, "label": "REGION III (CENTRAL LUZON) – Palay"}, {"x": 103692.5, "y": 3.704, "label": "REGION IV-A (CALABARZON) – Palay"}, {"x": 335627.4, "y": 3.916, "label": "MIMAROPA REGION – Palay"}, {"x": 341276.6, "y": 3.606, "label": "REGION V (BICOL REGION) – Palay"}, {"x": 471756.3, "y": 3.149, "label": "REGION VI (WESTERN VISAYAS) – Palay"}, {"x": 160166.0, "y": 3.269, "label": "NEGROS ISLAND REGION – Palay"}, {"x": 76117.9, "y": 3.266, "label": "REGION VII (CENTRAL VISAYAS) – Palay"}, {"x": 225001.8, "y": 3.569, "label": "REGION VIII (EASTERN VISAYAS) – Palay"}, {"x": 174185.1, "y": 4.322, "label": "REGION IX (ZAMBOANGA PENINSULA) – Palay"}, {"x": 177326.5, "y": 4.711, "label": "REGION X (NORTHERN MINDANAO) – Palay"}, {"x": 111456.4, "y": 4.697, "label": "REGION XI (DAVAO REGION) – Palay"}, {"x": 337899.6, "y": 3.565, "label": "REGION XII (SOCCSKSARGEN) – Palay"}, {"x": 165497.0, "y": 3.407, "label": "REGION XIII (CARAGA) – Palay"}, {"x": 261859.2, "y": 3.609, "label": "BANGSAMORO AUTONOMOUS REGION IN MUSLIM MINDANAO (BARMM) – Palay"}, {"x": 49796.3, "y": 3.702, "label": "CORDILLERA ADMINISTRATIVE REGION (CAR) – Corn"}, {"x": 95188.6, "y": 6.011, "label": "REGION I (ILOCOS REGION) – Corn"}, {"x": 435124.3, "y": 4.488, "label": "REGION II (CAGAYAN VALLEY) – Corn"}, {"x": 41484.6, "y": 6.014, "label": "REGION III (CENTRAL LUZON) – Corn"}, {"x": 18101.7, "y": 2.794, "label": "REGION IV-A (CALABARZON) – Corn"}, {"x": 26028.7, "y": 4.84, "label": "MIMAROPA REGION – Corn"}, {"x": 84534.1, "y": 2.872, "label": "REGION V (BICOL REGION) – Corn"}, {"x": 44837.7, "y": 4.502, "label": "REGION VI (WESTERN VISAYAS) – Corn"}, {"x": 81168.0, "y": 1.229, "label": "NEGROS ISLAND REGION – Corn"}, {"x": 66509.4, "y": 1.038, "label": "REGION VII (CENTRAL VISAYAS) – Corn"}, {"x": 39217.8, "y": 1.507, "label": "REGION VIII (EASTERN VISAYAS) – Corn"}, {"x": 120603.7, "y": 1.665, "label": "REGION IX (ZAMBOANGA PENINSULA) – Corn"}, {"x": 380417.8, "y": 4.015, "label": "REGION X (NORTHERN MINDANAO) – Corn"}, {"x": 173266.9, "y": 1.686, "label": "REGION XI (DAVAO REGION) – Corn"}, {"x": 374293.2, "y": 2.901, "label": "REGION XII (SOCCSKSARGEN) – Corn"}, {"x": 35914.0, "y": 3.812, "label": "REGION XIII (CARAGA) – Corn"}, {"x": 372622.3, "y": 3.402, "label": "BANGSAMORO AUTONOMOUS REGION IN MUSLIM MINDANAO (BARMM) – Corn"}], "records": 183120, "fields": 14, "missingProduction": 16599, "missingArea": 16608, "missingYield": 32666};
+document.getElementById('records').textContent = D.records.toLocaleString();
+document.getElementById('fields').textContent = D.fields;
+document.getElementById('latest').textContent = D.latestYear;
+document.getElementById('regional').textContent = D.regionLabels.length ? D.scatter.length.toLocaleString() : '—';
+document.getElementById('recordsNote').textContent = D.records.toLocaleString();
+document.getElementById('latestNote').textContent = D.latestYear;
+
+const common = {
+  responsive:true, maintainAspectRatio:false,
+  plugins:{ legend:{position:'bottom'}, tooltip:{callbacks:{label:(ctx)=> {
+    const v = ctx.parsed.y ?? ctx.parsed.x ?? ctx.parsed;
+    return `${ctx.dataset.label || ctx.label}: ${Number(v).toLocaleString(undefined,{maximumFractionDigits:2})}`;
+  }}}}
+};
+const fmt = v => Number(v).toLocaleString();
+new Chart(document.getElementById('barChart'), {
+  type:'bar',
+  data:{labels:D.cropLabels,datasets:[{label:'Production (MT)',data:D.cropProduction,backgroundColor:['#3977a8','#e3a33b']}]},
+  options:{...common,scales:{y:{beginAtZero:true,ticks:{callback:fmt}}}}
+});
+new Chart(document.getElementById('lineChart'), {
+  type:'line',
+  data:{labels:D.years,datasets:[
+    {label:'Palay',data:D.series.Palay,borderColor:'#2878a8',backgroundColor:'#2878a8',tension:.25,spanGaps:false},
+    {label:'Corn',data:D.series.Corn,borderColor:'#d9902f',backgroundColor:'#d9902f',tension:.25,spanGaps:false}
+  ]},
+  options:{...common,scales:{x:{title:{display:true,text:'Year'}},y:{title:{display:true,text:'Production (MT)'},ticks:{callback:fmt}}}}
+});
+new Chart(document.getElementById('pieChart'), {
+  type:'pie',
+  data:{labels:D.cropLabels,datasets:[{data:D.cropProduction,backgroundColor:['#3977a8','#e3a33b']}]},
+  options:common
+});
+new Chart(document.getElementById('doughnutChart'), {
+  type:'doughnut',
+  data:{labels:D.cropLabels,datasets:[{label:'Harvested area (ha)',data:D.cropArea,backgroundColor:['#55a6a1','#d7a24a']}]},
+  options:common
+});
+new Chart(document.getElementById('regionChart'), {
+  type:'bar',
+  data:{labels:D.regionLabels.map(s=>s.replace('REGION ','').replace(' (',' – ').replace(')','')),datasets:[{label:'Production (MT)',data:D.regionValues,backgroundColor:'#5b8c6f'}]},
+  options:{...common,indexAxis:'y',scales:{x:{beginAtZero:true,ticks:{callback:fmt}}}}
+});
+new Chart(document.getElementById('scatterChart'), {
+  type:'scatter',
+  data:{datasets:[{label:'Regional crop observations',data:D.scatter,backgroundColor:'#7c69a8',pointRadius:5}]},
+  options:{...common,plugins:{...common.plugins,tooltip:{callbacks:{label:(ctx)=>`${ctx.raw.label}: area ${fmt(ctx.raw.x)} ha; yield ${ctx.raw.y} MT/ha`}}},scales:{
+    x:{title:{display:true,text:'Harvested area (ha)'},ticks:{callback:fmt}},
+    y:{title:{display:true,text:'Yield (MT/ha)'},beginAtZero:true}
+  }}
+});
+</script>
+</body>
+</html>
