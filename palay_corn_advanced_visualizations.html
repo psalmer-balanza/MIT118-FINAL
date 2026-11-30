@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Advanced Palay and Corn Data Visualizations</title>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<style>
+:root{--ink:#1f2937;--muted:#64748b;--line:#dbe3ed;--bg:#f3f6fa;--card:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font-family:Arial,Helvetica,sans-serif;color:var(--ink)}
+header{background:#16324f;color:white;padding:28px 5vw}
+header h1{margin:0 0 8px;font-size:clamp(22px,3vw,32px)}
+header p{margin:0;color:#dbeafe;line-height:1.5}
+main{max-width:1400px;margin:auto;padding:22px 18px 42px}
+.meta,.panel,.notes{background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 2px 8px rgba(15,23,42,.04)}
+.meta{padding:16px 18px;margin-bottom:16px;line-height:1.55}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.panel{padding:18px;min-height:390px;overflow:hidden}
+.panel h2{font-size:18px;margin:0 0 7px}
+.panel p{font-size:13px;line-height:1.5;color:var(--muted);margin:0 0 10px}
+.viz{width:100%;min-height:300px}
+.viz svg{width:100%;height:auto;display:block;overflow:visible}
+.wide{grid-column:1/-1}
+.notes{margin-top:16px;padding:17px 19px;color:#475569;font-size:13px;line-height:1.65}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:#475569;margin-top:8px}
+.legend span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--c);margin-right:5px}
+.axis text{fill:#64748b;font-size:11px}
+.axis path,.axis line{stroke:#cbd5e1}
+.gridline line{stroke:#e8edf3}
+.tooltip{position:fixed;pointer-events:none;background:#172b42;color:#fff;padding:8px 10px;border-radius:6px;font-size:12px;opacity:0;z-index:10;max-width:260px;line-height:1.4}
+.cell{stroke:#fff;stroke-width:1}
+@media(max-width:800px){.grid{grid-template-columns:1fr}.wide{grid-column:auto}}
+</style>
+</head>
+<body>
+<header>
+<h1>Advanced Data Visualizations: Philippine Palay and Corn</h1>
+<p>Five advanced visualization types created with JavaScript and D3.js, using the uploaded combined dataset.</p>
+</header>
+<main>
+<div class="meta">
+<strong>Dataset:</strong> <span id="nrows"></span> records · <strong>Latest annual year used:</strong> <span id="yr"></span> ·
+<strong>Regional crop observations:</strong> <span id="nreg"></span>.<br>
+Charts use annual records only. Regional comparisons use region-level rows with crop_subtype = “All”; national subtype composition excludes “All” totals to avoid double counting.
+</div>
+<section class="grid">
+<article class="panel">
+<h2>1. Heatmap — Regional Yield by Crop</h2>
+<p>Compares Palay and Corn yield across regions. Darker cells indicate higher yield (MT/ha).</p>
+<div class="viz" id="heatmap"></div>
+<div class="legend"><span style="--c:#e8f1f8">Lower yield</span><span style="--c:#245b83">Higher yield</span></div>
+</article>
+<article class="panel">
+<h2>2. Box Plot — Regional Yield Distribution</h2>
+<p>Compares median, quartiles, spread and range of regional yield for Palay and Corn.</p>
+<div class="viz" id="boxplot"></div>
+<div class="legend"><span style="--c:#3977a8">Palay</span><span style="--c:#e3a33b">Corn</span></div>
+</article>
+<article class="panel">
+<h2>3. Radar Chart — Top Regions Across Three Metrics</h2>
+<p>Compares the six highest-production regions using normalized scores (0–100) for production, harvested area and weighted yield.</p>
+<div class="viz" id="radar"></div>
+<p>Scores are min–max normalized within these six regions; hover over a region's plotted points to see the actual values.</p>
+</article>
+<article class="panel">
+<h2>4. Treemap — National Production by Crop Subtype</h2>
+<p>Shows the relative contribution of Irrigated/Rainfed Palay and White/Yellow Corn to national production.</p>
+<div class="viz" id="treemap"></div>
+</article>
+<article class="panel wide">
+<h2>5. Waterfall Chart — Change in Combined Production, 2020–2025</h2>
+<p>Starts with combined national Palay and Corn production in 2020, then shows each year's increase or decrease, ending at the 2025 total (metric tons).</p>
+<div class="viz" id="waterfall"></div>
+<div class="legend"><span style="--c:#3977a8">Total</span><span style="--c:#4b9b78">Increase</span><span style="--c:#d97757">Decrease</span></div>
+</article>
+</section>
+<div class="notes">
+<strong>How to interpret these advanced charts</strong><br>
+• <strong>Heatmap:</strong> quickly identifies regions with relatively high or low yield for each crop.<br>
+• <strong>Box plot:</strong> compares typical yield and variability; the median is the central line, while the box covers the middle 50% of regional observations.<br>
+• <strong>Radar:</strong> compares multiple dimensions, but the normalized scores are relative to the six selected regions and should not be interpreted as percentages of national output.<br>
+• <strong>Treemap:</strong> rectangle area represents production volume. The four subtype categories are mutually exclusive; parent “Palay” and “Corn” totals are intentionally omitted.<br>
+• <strong>Waterfall:</strong> each intermediate bar shows the year-to-year change in combined production. It describes changes, not the causes of those changes.<br>
+• D3.js is loaded from a CDN; an internet connection is required. Hover over marks to view additional details.
+</div>
+</main>
+<div class="tooltip" id="tip"></div>
+<script>
+const D={"latestYear": 2025, "regions": ["BANGSAMORO AUTONOMOUS REGION IN MUSLIM MINDANAO (BARMM)", "CORDILLERA ADMINISTRATIVE REGION (CAR)", "MIMAROPA REGION", "NEGROS ISLAND REGION", "REGION I (ILOCOS REGION)", "REGION II (CAGAYAN VALLEY)", "REGION III (CENTRAL LUZON)", "REGION IV-A (CALABARZON)", "REGION IX (ZAMBOANGA PENINSULA)", "REGION V (BICOL REGION)", "REGION VI (WESTERN VISAYAS)", "REGION VII (CENTRAL VISAYAS)", "REGION VIII (EASTERN VISAYAS)", "REGION X (NORTHERN MINDANAO)", "REGION XI (DAVAO REGION)", "REGION XII (SOCCSKSARGEN)", "REGION XIII (CARAGA)"], "heat": [{"region": "CORDILLERA ADMINISTRATIVE REGION (CAR)", "crop": "Palay", "yield": 3.778}, {"region": "REGION I (ILOCOS REGION)", "crop": "Palay", "yield": 4.755}, {"region": "REGION II (CAGAYAN VALLEY)", "crop": "Palay", "yield": 4.885}, {"region": "REGION III (CENTRAL LUZON)", "crop": "Palay", "yield": 5.154}, {"region": "REGION IV-A (CALABARZON)", "crop": "Palay", "yield": 3.704}, {"region": "MIMAROPA REGION", "crop": "Palay", "yield": 3.916}, {"region": "REGION V (BICOL REGION)", "crop": "Palay", "yield": 3.606}, {"region": "REGION VI (WESTERN VISAYAS)", "crop": "Palay", "yield": 3.149}, {"region": "NEGROS ISLAND REGION", "crop": "Palay", "yield": 3.269}, {"region": "REGION VII (CENTRAL VISAYAS)", "crop": "Palay", "yield": 3.266}, {"region": "REGION VIII (EASTERN VISAYAS)", "crop": "Palay", "yield": 3.569}, {"region": "REGION IX (ZAMBOANGA PENINSULA)", "crop": "Palay", "yield": 4.322}, {"region": "REGION X (NORTHERN MINDANAO)", "crop": "Palay", "yield": 4.711}, {"region": "REGION XI (DAVAO REGION)", "crop": "Palay", "yield": 4.697}, {"region": "REGION XII (SOCCSKSARGEN)", "crop": "Palay", "yield": 3.565}, {"region": "REGION XIII (CARAGA)", "crop": "Palay", "yield": 3.407}, {"region": "BANGSAMORO AUTONOMOUS REGION IN MUSLIM MINDANAO (BARMM)", "crop": "Palay", "yield": 3.609}, {"region": "CORDILLERA ADMINISTRATIVE REGION (CAR)", "crop": "Corn", "yield": 3.702}, {"region": "REGION I (ILOCOS REGION)", "crop": "Corn", "yield": 6.011}, {"region": "REGION II (CAGAYAN VALLEY)", "crop": "Corn", "yield": 4.488}, {"region": "REGION III (CENTRAL LUZON)", "crop": "Corn", "yield": 6.014}, {"region": "REGION IV-A (CALABARZON)", "crop": "Corn", "yield": 2.794}, {"region": "MIMAROPA REGION", "crop": "Corn", "yield": 4.84}, {"region": "REGION V (BICOL REGION)", "crop": "Corn", "yield": 2.872}, {"region": "REGION VI (WESTERN VISAYAS)", "crop": "Corn", "yield": 4.502}, {"region": "NEGROS ISLAND REGION", "crop": "Corn", "yield": 1.229}, {"region": "REGION VII (CENTRAL VISAYAS)", "crop": "Corn", "yield": 1.038}, {"region": "REGION VIII (EASTERN VISAYAS)", "crop": "Corn", "yield": 1.507}, {"region": "REGION IX (ZAMBOANGA PENINSULA)", "crop": "Corn", "yield": 1.665}, {"region": "REGION X (NORTHERN MINDANAO)", "crop": "Corn", "yield": 4.015}, {"region": "REGION XI (DAVAO REGION)", "crop": "Corn", "yield": 1.686}, {"region": "REGION XII (SOCCSKSARGEN)", "crop": "Corn", "yield": 2.901}, {"region": "REGION XIII (CARAGA)", "crop": "Corn", "yield": 3.812}, {"region": "BANGSAMORO AUTONOMOUS REGION IN MUSLIM MINDANAO (BARMM)", "crop": "Corn", "yield": 3.402}], "box": {"Palay": {"min": 3.149, "q1": 3.565, "median": 3.704, "q3": 4.697, "max": 5.154, "values": [3.149, 3.266, 3.269, 3.407, 3.565, 3.569, 3.606, 3.609, 3.704, 3.778, 3.916, 4.322, 4.697, 4.711, 4.755, 4.885, 5.154]}, "Corn": {"min": 1.038, "q1": 1.686, "median": 3.402, "q3": 4.488, "max": 6.014, "values": [1.038, 1.229, 1.507, 1.665, 1.686, 2.794, 2.872, 2.901, 3.402, 3.702, 3.812, 4.015, 4.488, 4.502, 4.84, 6.011, 6.014]}}, "radarMetrics": ["Production", "Harvested area", "Weighted yield"], "radar": [{"region": "REGION II (CAGAYAN VALLEY)", "values": [100.0, 100.0, 75.7], "actual": [4967756.35, 1052246.73, 4.72]}, {"region": "REGION III (CENTRAL LUZON)", "values": [57.3, 40.5, 100.0], "actual": [3790658.6, 728561.85, 5.2]}, {"region": "REGION I (ILOCOS REGION)", "values": [11.7, 0.0, 89.3], "actual": [2535927.48, 508207.92, 4.99]}, {"region": "REGION X (NORTHERN MINDANAO)", "values": [5.5, 9.1, 51.4], "actual": [2363012.93, 557744.4, 4.24]}, {"region": "REGION XII (SOCCSKSARGEN)", "values": [2.8, 37.5, 0.0], "actual": [2290507.65, 712192.86, 3.22]}, {"region": "BANGSAMORO AUTONOMOUS REGION IN MUSLIM MINDANAO (BARMM)", "values": [0.0, 23.2, 13.6], "actual": [2212539.32, 634481.55, 3.49]}], "treemap": [{"name": "Irrigated Palay", "crop": "Palay", "value": 15153428.0}, {"name": "Rainfed Palay", "crop": "Palay", "value": 4520962.0}, {"name": "White Corn", "crop": "Corn", "value": 1960502.0}, {"name": "Yellow Corn", "crop": "Corn", "value": 6358409.0}], "waterfall": [{"label": "2020 total", "start": 0, "end": 27413401.410000004, "kind": "total", "value": 27413401.410000004}, {"label": "2021 change", "start": 27413401.410000004, "end": 28247361.330000002, "kind": "increase", "value": 833959.9199999981}, {"label": "2022 change", "start": 28012123.099999998, "end": 28247361.330000002, "kind": "decrease", "value": -235238.23000000417}, {"label": "2023 change", "start": 28012123.099999998, "end": 28464566.25, "kind": "increase", "value": 452443.15000000224}, {"label": "2024 change", "start": 27225313.36, "end": 28464566.25, "kind": "decrease", "value": -1239252.8900000006}, {"label": "2025 change", "start": 27225313.36, "end": 27993301.74, "kind": "increase", "value": 767988.379999999}, {"label": "2025 total", "start": 0, "end": 27993301.74, "kind": "total", "value": 27993301.74}], "sourceRows": 183120, "regionalObs": 34};
+document.getElementById('nrows').textContent=D.sourceRows.toLocaleString();
+document.getElementById('yr').textContent=D.latestYear;
+document.getElementById('nreg').textContent=D.regionalObs;
+const tip=d3.select("#tip");
+function showTip(event,text){tip.style("opacity",1).html(text).style("left",(event.clientX+12)+"px").style("top",(event.clientY+12)+"px")}
+function hideTip(){tip.style("opacity",0)}
+function svgRoot(id,w,h){return d3.select("#"+id).append("svg").attr("viewBox",`0 0 ${w} ${h}`).attr("role","img")}
+function addAxis(g,scale,orient,translate){g.attr("transform",translate).call(orient(scale)).selectAll("text").attr("fill","#64748b").style("font-size","11px")}
+function wrap(s,n){return s.length>n?s.slice(0,n-1)+"…":s}
+
+(function(){
+ const regions=D.regions, crops=["Palay","Corn"], w=620,h=Math.max(310,regions.length*22+65),m={t:18,r:25,b:45,l:190};
+ const svg=svgRoot("heatmap",w,h), x=d3.scaleBand().domain(crops).range([m.l,w-m.r]).padding(.08), y=d3.scaleBand().domain(regions).range([m.t,h-m.b]).padding(.08);
+ const max=d3.max(D.heat,d=>d.yield), color=d3.scaleSequential(d3.interpolateBlues).domain([0,max]);
+ svg.append("g").attr("class","axis").attr("transform",`translate(0,${h-m.b})`).call(d3.axisBottom(x));
+ svg.append("g").attr("class","axis").attr("transform",`translate(${m.l},0)`).call(d3.axisLeft(y).tickFormat(d=>wrap(d,27)));
+ svg.selectAll("rect.cell").data(D.heat).join("rect").attr("class","cell")
+  .attr("x",d=>x(d.crop)).attr("y",d=>y(d.region)).attr("width",x.bandwidth()).attr("height",y.bandwidth())
+  .attr("fill",d=>color(d.yield))
+  .on("mousemove",(e,d)=>showTip(e,`<b>${d.region}</b><br>${d.crop}: ${d.yield.toFixed(2)} MT/ha`)).on("mouseleave",hideTip);
+ svg.selectAll("text.val").data(D.heat).join("text").attr("x",d=>x(d.crop)+x.bandwidth()/2).attr("y",d=>y(d.region)+y.bandwidth()/2+4)
+  .attr("text-anchor","middle").style("font-size","10px").style("fill",d=>d.yield>max*.55?"white":"#1f2937").text(d=>d.yield.toFixed(1));
+})();
+
+(function(){
+ const w=560,h=330,m={t:24,r:35,b:55,l:55},svg=svgRoot("boxplot",w,h);
+ const crops=["Palay","Corn"], x=d3.scaleBand().domain(crops).range([m.l,w-m.r]).padding(.55), y=d3.scaleLinear().domain([0,d3.max(Object.values(D.box),d=>d.max)*1.12]).nice().range([h-m.b,m.t]);
+ svg.append("g").attr("class","axis").attr("transform",`translate(0,${h-m.b})`).call(d3.axisBottom(x));
+ svg.append("g").attr("class","axis").attr("transform",`translate(${m.l},0)`).call(d3.axisLeft(y));
+ svg.append("text").attr("x",15).attr("y",16).style("font-size","11px").attr("fill","#64748b").text("Yield (MT/ha)");
+ const colors={Palay:"#3977a8",Corn:"#e3a33b"};
+ crops.forEach(c=>{
+  const b=D.box[c],cx=x(c)+x.bandwidth()/2,bw=54;
+  svg.append("line").attr("x1",cx).attr("x2",cx).attr("y1",y(b.min)).attr("y2",y(b.max)).attr("stroke",colors[c]).attr("stroke-width",2);
+  svg.append("line").attr("x1",cx-15).attr("x2",cx+15).attr("y1",y(b.min)).attr("y2",y(b.min)).attr("stroke",colors[c]).attr("stroke-width",2);
+  svg.append("line").attr("x1",cx-15).attr("x2",cx+15).attr("y1",y(b.max)).attr("y2",y(b.max)).attr("stroke",colors[c]).attr("stroke-width",2);
+  svg.append("rect").attr("x",cx-bw/2).attr("y",y(b.q3)).attr("width",bw).attr("height",Math.max(1,y(b.q1)-y(b.q3))).attr("fill",colors[c]).attr("opacity",.7).attr("stroke",colors[c]);
+  svg.append("line").attr("x1",cx-bw/2).attr("x2",cx+bw/2).attr("y1",y(b.median)).attr("y2",y(b.median)).attr("stroke","#172b42").attr("stroke-width",3);
+  svg.append("circle").attr("cx",cx).attr("cy",y(b.median)).attr("r",5).attr("fill","#172b42")
+   .on("mousemove",e=>showTip(e,`<b>${c}</b><br>Min: ${b.min}<br>Q1: ${b.q1}<br>Median: ${b.median}<br>Q3: ${b.q3}<br>Max: ${b.max} MT/ha`)).on("mouseleave",hideTip);
+ });
+})();
+
+(function(){
+ const w=600,h=360,cx=300,cy=175,R=125,svg=svgRoot("radar",w,h);
+ const metrics=D.radarMetrics,N=metrics.length,angle=i=>-Math.PI/2+i*2*Math.PI/N;
+ const radial=d3.scaleLinear().domain([0,100]).range([0,R]);
+ [20,40,60,80,100].forEach(v=>{
+  const pts=metrics.map((_,i)=>[cx+radial(v)*Math.cos(angle(i)),cy+radial(v)*Math.sin(angle(i))]);
+  svg.append("polygon").attr("points",pts.map(p=>p.join(",")).join(" ")).attr("fill","none").attr("stroke","#dbe3ed");
+  svg.append("text").attr("x",cx+4).attr("y",cy-radial(v)-3).style("font-size","9px").attr("fill","#94a3b8").text(v);
+ });
+ metrics.forEach((m,i)=>{
+  const x=cx+(R+28)*Math.cos(angle(i)),y=cy+(R+28)*Math.sin(angle(i));
+  svg.append("line").attr("x1",cx).attr("y1",cy).attr("x2",cx+R*Math.cos(angle(i))).attr("y2",cy+R*Math.sin(angle(i))).attr("stroke","#cbd5e1");
+  svg.append("text").attr("x",x).attr("y",y).attr("text-anchor",x<cx-5?"end":x>cx+5?"start":"middle").attr("dominant-baseline","middle").style("font-size","11px").attr("fill","#475569").text(m);
+ });
+ const colors=d3.schemeTableau10;
+ D.radar.forEach((r,j)=>{
+  const pts=r.values.map((v,i)=>[cx+radial(v)*Math.cos(angle(i)),cy+radial(v)*Math.sin(angle(i))]);
+  const polygon=svg.append("polygon").attr("points",pts.map(p=>p.join(",")).join(" ")).attr("fill",colors[j]).attr("fill-opacity",.07).attr("stroke",colors[j]).attr("stroke-width",2);
+  pts.forEach((p,i)=>svg.append("circle").attr("cx",p[0]).attr("cy",p[1]).attr("r",4).attr("fill",colors[j])
+    .on("mousemove",e=>showTip(e,`<b>${r.region}</b><br>${metrics[i]}: ${r.actual[i].toLocaleString(undefined,{maximumFractionDigits:2})}<br>Normalized score: ${r.values[i]}/100`)).on("mouseleave",hideTip));
+  const lx=18+(j%2)*290,ly=330+Math.floor(j/2)*15;
+  svg.append("circle").attr("cx",lx).attr("cy",ly).attr("r",4).attr("fill",colors[j]);
+  svg.append("text").attr("x",lx+8).attr("y",ly+4).style("font-size","10px").attr("fill","#475569").text(wrap(r.region,38));
+ });
+})();
+
+(function(){
+ const w=620,h=330,pad=8,svg=svgRoot("treemap",w,h),root=d3.hierarchy({children:D.treemap}).sum(d=>d.value);
+ d3.treemap().size([w-2*pad,h-2*pad]).paddingInner(4).paddingOuter(2)(root);
+ const colors={Palay:"#3977a8",Corn:"#d99a35"};
+ const cells=svg.selectAll("g").data(root.leaves()).join("g").attr("transform",d=>`translate(${d.x0+pad},${d.y0+pad})`);
+ cells.append("rect").attr("width",d=>Math.max(0,d.x1-d.x0)).attr("height",d=>Math.max(0,d.y1-d.y0)).attr("fill",d=>colors[d.data.crop]).attr("rx",4)
+  .on("mousemove",(e,d)=>showTip(e,`<b>${d.data.name}</b><br>Production: ${d.data.value.toLocaleString()} MT<br>Crop: ${d.data.crop}`)).on("mouseleave",hideTip);
+ cells.append("text").attr("x",7).attr("y",20).attr("fill","white").style("font-size","13px").style("font-weight","bold")
+  .text(d=>d.x1-d.x0>100?d.data.name:"");
+ cells.append("text").attr("x",7).attr("y",39).attr("fill","white").style("font-size","11px")
+  .text(d=>d.x1-d.x0>115?`${(d.data.value/1e6).toFixed(2)}M MT`:"");
+})();
+
+(function(){
+ const w=1000,h=360,m={t:24,r:25,b:70,l:75},svg=svgRoot("waterfall",w,h);
+ const data=D.waterfall,x=d3.scaleBand().domain(data.map(d=>d.label)).range([m.l,w-m.r]).padding(.25);
+ const max=d3.max(data,d=>Math.max(d.start,d.end))*1.12,y=d3.scaleLinear().domain([0,max]).nice().range([h-m.b,m.t]);
+ svg.append("g").attr("class","axis").attr("transform",`translate(0,${h-m.b})`).call(d3.axisBottom(x));
+ svg.append("g").attr("class","axis").attr("transform",`translate(${m.l},0)`).call(d3.axisLeft(y).ticks(6).tickFormat(d=>d3.format(".2s")(d)));
+ svg.selectAll("rect.bar").data(data).join("rect").attr("class","bar")
+  .attr("x",d=>x(d.label)).attr("width",x.bandwidth()).attr("y",d=>y(d.end)).attr("height",d=>Math.max(1,y(d.start)-y(d.end)))
+  .attr("fill",d=>d.kind==="total"?"#3977a8":d.kind==="increase"?"#4b9b78":"#d97757")
+  .on("mousemove",(e,d)=>showTip(e,`<b>${d.label}</b><br>${d.kind==="total"?"Total production":"Change"}: ${d.value.toLocaleString(undefined,{maximumFractionDigits:0})} MT`)).on("mouseleave",hideTip);
+ data.forEach((d,i)=>{
+  if(i>0 && i<data.length-1){
+   const prev=data[i-1], yy=y(prev.kind==="total"?prev.end:(prev.value>=0?prev.end:prev.start));
+   svg.append("line").attr("x1",x(prev.label)+x.bandwidth()).attr("x2",x(d.label)).attr("y1",yy).attr("y2",yy).attr("stroke","#94a3b8").attr("stroke-dasharray","3,3");
+  }
+ });
+ svg.append("text").attr("x",m.l).attr("y",14).attr("fill","#64748b").style("font-size","11px").text("Combined production (MT)");
+})();
+</script>
+</body>
+</html>
