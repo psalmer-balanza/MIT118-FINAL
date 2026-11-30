@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Palay &amp; Corn Production Explorer, Philippines</title>
+<meta name="description" content="PSA OpenSTAT palay and corn production: descriptive charts, a yield-shortfall early-warning model and forecasts to 2050.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/7.css">
+<link rel="stylesheet" href="css/dashboard.css">
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script src="js/vista_bubbles.js"></script>
+<script type="module" src="js/main.js"></script>
+</head>
+<body class="desktop">
+<div class="window glass active main-window">
+  <div class="title-bar">
+    <div class="title-bar-text"><span class="orb" aria-hidden="true"></span>Palay &amp; Corn Production Explorer, Philippines</div>
+  </div>
+  <div class="window-body has-space">
+    <div class="app">
+      <aside class="sidebar" id="sidebar" aria-label="Global filters">
+        <fieldset data-tabs="overview insights predictive forecast">
+          <legend>Crop</legend>
+          <div class="crop-tabs" id="f-crop">
+            <button type="button" data-value="Palay" aria-pressed="true"><span class="swatch" style="background:var(--palay)"></span>Palay</button>
+            <button type="button" data-value="Corn" aria-pressed="false"><span class="swatch" style="background:var(--corn)"></span>Corn</button>
+          </div>
+        </fieldset>
+        <fieldset data-tabs="overview insights predictive forecast">
+          <legend>Region</legend>
+          <select id="f-region" aria-label="Region"></select>
+          <p class="hint" id="f-region-hint"></p>
+        </fieldset>
+        <fieldset data-tabs="overview insights predictive forecast">
+          <legend>Years <output class="years-out" id="o-years"></output></legend>
+          <div class="range-pair">
+            <label for="f-year-from" class="field-label">From</label>
+            <input type="range" id="f-year-from" step="1">
+            <label for="f-year-to" class="field-label">To</label>
+            <input type="range" id="f-year-to" step="1">
+          </div>
+          <p class="hint" id="f-years-hint"></p>
+        </fieldset>
+        <fieldset data-tabs="overview forecast">
+          <legend>Measure</legend>
+          <select id="f-metric" aria-label="Measure"></select>
+        </fieldset>
+        <fieldset data-tabs="overview insights predictive forecast" id="highlight-box" hidden>
+          <legend>Cross-filter</legend>
+          <div class="highlight-chip"><span id="highlight-text"></span><button type="button" id="highlight-clear">Clear</button></div>
+        </fieldset>
+        <button type="button" id="f-reset">Reset filters</button>
+        <p class="hint" id="tab-hint"></p>
+      </aside>
+
+      <main>
+        <menu role="tablist" class="page-tabs" aria-label="Dashboard pages">
+          <button role="tab" id="tabbtn-overview" aria-controls="tab-overview" aria-selected="true">Overview</button>
+          <button role="tab" id="tabbtn-insights" aria-controls="tab-insights" aria-selected="false">More insights</button>
+          <button role="tab" id="tabbtn-predictive" aria-controls="tab-predictive" aria-selected="false">Predictive model</button>
+          <button role="tab" id="tabbtn-forecast" aria-controls="tab-forecast" aria-selected="false">Forecast</button>
+        </menu>
+
+        <!-- Overview -->
+        <article role="tabpanel" class="tab-panel" id="tab-overview" aria-labelledby="tabbtn-overview">
+          <div class="metric-row" id="kpi-overview" aria-label="Metric cards"></div>
+          <div class="chart-grid">
+            <div class="chart-window span-6" data-chart="trend" data-title="Annual trend"></div>
+            <div class="chart-window span-4" data-chart="region_bar" data-title="Production by region"></div>
+            <div class="chart-window span-2" data-chart="island_donut" data-title="Share by island group"></div>
+            <div class="chart-window" data-chart="yield_hist" data-title="Provincial yield distribution"></div>
+            <div class="chart-window" data-chart="quarter_box" data-title="Quarterly yield spread"></div>
+          </div>
+        </article>
+
+        <!-- More insights -->
+        <article role="tabpanel" class="tab-panel" id="tab-insights" aria-labelledby="tabbtn-insights" hidden>
+          <div class="chart-grid">
+            <div class="chart-window" data-chart="harvest_calendar" data-title="Harvest calendar"></div>
+            <div class="chart-window" data-chart="subtype_mix" data-title="Subtype mix"></div>
+            <div class="chart-window" data-chart="yoy_heatmap" data-title="Yield shocks by region"></div>
+            <div class="chart-window" data-chart="dumbbell" data-title="Regional yield gains"></div>
+            <div class="chart-window" data-chart="waterfall" data-title="What drove the change"></div>
+            <div class="chart-window" data-chart="treemap" data-title="Where production is concentrated"></div>
+          </div>
+        </article>
+
+        <!-- Predictive model -->
+        <article role="tabpanel" class="tab-panel" id="tab-predictive" aria-labelledby="tabbtn-predictive" hidden>
+          <div class="toolbar" id="pred-toolbar">
+            <div class="field field-md">
+              <span class="field-label">Forecast made after</span>
+              <div class="seg" id="p-horizon">
+                <button type="button" data-value="2" aria-pressed="true">Q2 (July)</button>
+                <button type="button" data-value="3" aria-pressed="false">Q3 (October)</button>
+              </div>
+            </div>
+            <div class="field field-sm"><label for="p-model">Model</label><select id="p-model"></select></div>
+            <div class="field field-md"><label for="p-flex">Model flexibility · <output id="o-flex"></output></label>
+              <input type="range" id="p-flex" min="1" max="5" step="1"></div>
+            <div class="field field-md"><label for="p-drop">Shortfall means yield below</label><select id="p-drop"></select></div>
+            <div class="field field-md"><label for="p-projection">Projection</label>
+              <select id="p-projection"><option value="pca">PCA (model surface)</option><option value="tsne">t-SNE (neighbourhood map)</option></select></div>
+          </div>
+          <div class="toolbar">
+            <div class="field field-lg"><label for="p-threshold">Decision threshold: flag if risk ≥ <output id="o-threshold"></output></label>
+              <input type="range" id="p-threshold" min="0.01" max="0.99" step="0.01"></div>
+            <div class="field field-sm"><label for="p-cost-fp">Cost of a false alarm</label><input type="number" id="p-cost-fp" min="0" step="0.5"></div>
+            <div class="field field-sm"><label for="p-cost-fn">Cost of a missed shortfall</label><input type="number" id="p-cost-fn" min="0" step="0.5"></div>
+            <p class="toolbar-note" id="pred-years-note"></p>
+          </div>
+          <div class="metric-row" id="kpi-predictive" aria-label="Model metric cards"></div>
+          <div class="chart-grid">
+            <div class="chart-window w-surface" data-chart="surface" data-title="Decision surface" data-source="DuckDB · preds"></div>
+            <div class="chart-window w-errors" data-chart="region_errors" data-title="Errors by region" data-source="DuckDB · preds"></div>
+            <div class="chart-window w-roc" data-chart="roc" data-title="ROC curve" data-source="DuckDB · preds"></div>
+            <div class="chart-window w-pr" data-chart="pr" data-title="Precision–recall curve" data-source="DuckDB · preds"></div>
+            <div class="chart-window w-lift" data-chart="lift" data-title="Lift" data-source="DuckDB · preds"></div>
+            <div class="chart-window" data-chart="cost" data-title="Cost of each threshold" data-source="DuckDB · preds"></div>
+            <div class="chart-window" data-chart="timeline" data-title="Province history" data-source="DuckDB · preds"></div>
+            <div class="chart-window" data-chart="outlook" data-title="Open-year outlook" data-source="DuckDB · preds"></div>
+            <div class="chart-window" data-chart="coefficients" data-title="What drives the risk" data-source="DuckDB · features"></div>
+            <div class="chart-window span-6" data-chart="whatif" data-title="What-if: re-score one province" data-source="DuckDB · features" data-custom="true">
+              <div class="whatif">
+                <div>
+                  <p class="hint" id="whatif-intro"></p>
+                  <div class="whatif-sliders" id="whatif-sliders"></div>
+                  <button type="button" id="whatif-reset">Use observed values</button>
+                </div>
+                <div class="whatif-result">
+                  <div class="chart" id="whatif-graph"></div>
+                  <p class="insight" id="whatif-insight"></p>
+                  <ul class="effects" id="whatif-effects"></ul>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Forecast -->
+        <article role="tabpanel" class="tab-panel" id="tab-forecast" aria-labelledby="tabbtn-forecast" hidden>
+          <div class="toolbar" id="fc-toolbar">
+            <div class="field field-md"><label for="fc-h">Forecast horizon <output id="o-fc-h"></output></label><input type="range" id="fc-h" min="2030" max="2050" step="1"></div>
+            <div class="field field-md"><label for="fc-phi">Trend damping φ (re-trains)</label>
+              <select id="fc-phi"><option value="auto">Auto (fitted)</option><option value="0.8">0.80 · trend fades fast</option><option value="0.9">0.90 · moderate</option><option value="0.98">0.98 · trend persists</option></select></div>
+            <div class="field field-md"><label for="fc-tw">Trend vs no-change weight <output id="o-fc-tw"></output></label><input type="range" id="fc-tw" min="0" max="100" step="10"></div>
+            <div class="field field-md"><label for="fc-yg">Extra yield growth <output id="o-fc-yg"></output></label><input type="range" id="fc-yg" min="-2" max="3" step="0.1"></div>
+            <div class="field field-md"><label for="fc-ag">Extra area change <output id="o-fc-ag"></output></label><input type="range" id="fc-ag" min="-2" max="2" step="0.1"></div>
+            <div class="field field-md"><label for="fc-sd"><span id="l-fc-sd">Irrigated share by 2050</span> <output id="o-fc-sd"></output></label><input type="range" id="fc-sd" min="-30" max="30" step="5"></div>
+            <div class="field field-md"><label for="fc-sp">One-year shock <output id="o-fc-sp"></output></label><input type="range" id="fc-sp" min="0" max="40" step="5"></div>
+            <div class="field field-md"><label for="fc-sy">Shock year <output id="o-fc-sy"></output></label><input type="range" id="fc-sy" min="2026" max="2050" step="1"></div>
+            <div class="field field-md"><span class="chk"><input type="checkbox" id="fc-ton"><label for="fc-ton">Production target</label></span>
+              <label for="fc-tp">Target vs last year <output id="o-fc-tp"></output></label><input type="range" id="fc-tp" min="-30" max="100" step="5"></div>
+            <div class="field field-sm"><span class="field-label">&nbsp;</span><button type="button" id="fc-reset">Reset scenario</button></div>
+            <p class="toolbar-note" id="fc-status"></p>
+          </div>
+          <div class="metric-row" id="kpi-forecast" aria-label="Forecast metric cards"></div>
+          <div class="chart-grid">
+            <div class="chart-window span-6" data-chart="fan" data-title="Forecast with 80% and 95% prediction intervals" data-kind="d3" data-source="DuckDB · features">
+              <div class="before-chart toolbar" style="margin:4px 0">
+                <span class="chk"><input type="checkbox" id="fc-ov"><label for="fc-ov">Backtest overlay</label></span>
+                <select id="fc-ovo" aria-label="Backtest origin" style="width:auto"></select>
+              </div>
+              <dl class="how after-chart"><dt>How to read</dt><dd>Dots are actual harvests; the dashed grey line is their 5-year moving average. Right of the divider, the solid line is the median forecast and the shaded fans hold 80% (dark) and 95% (light) of 2,000 simulated futures. When a scenario is active, the dashed dark line is the baseline. <b>Backtest overlay</b> redraws a past forecast against what really happened.</dd>
+                <dt>Model</dt><dd id="fan-model"></dd></dl>
+            </div>
+            <div class="chart-window" data-chart="risk" data-title="Chance of reaching the target" data-kind="d3" data-source="simulations">
+              <dl class="how after-chart"><dt>How to read</dt><dd>Share of simulated futures in which production is at or above the target, year by year. The dashed line marks 50%. Turn on <b>Production target</b> in the toolbar to use it.</dd></dl>
+            </div>
+            <div class="chart-window" data-chart="dist" data-title="Spread of outcomes in the final year" data-kind="d3" data-source="simulations">
+              <dl class="how after-chart"><dt>How to read</dt><dd>The forecast for the final year as a distribution: the median, the 50%, 80% and 95% ranges, against the last actual year.</dd></dl>
+            </div>
+          </div>
+
+          <div class="section-head"><h2>Why the model predicts what it does (explainable AI)</h2>
+            <p>A gradient-boosting driver model explains each region's yield from structural drivers: technology trend (year), irrigated or yellow-corn share, scale, area change, island group and crop. SHAP values are exact over all 64 feature combinations.</p></div>
+          <div class="chart-grid">
+            <div class="chart-window span-4" data-chart="swarm" data-title="SHAP summary: what pushes yield up or down" data-kind="d3" data-source="artifacts · explain.json">
+              <dl class="how after-chart"><dt>How to read</dt><dd>Each dot is one region in one year. Position shows how much that feature moved predicted yield (right = higher; 0.10 ≈ +10%). Colour is the feature's value (blue low, red high). <b>Click a dot</b> to select that region and year everywhere.</dd></dl>
+            </div>
+            <div class="chart-window span-2" data-chart="wf" data-title="One prediction, explained" data-kind="d3" data-source="artifacts · explain.json">
+              <dl class="how after-chart"><dt>How to read</dt><dd>From the average yield, each feature adds (blue) or removes (red) yield, ending at this region's prediction; the black tick is the actual yield.</dd></dl>
+            </div>
+            <div class="chart-window" data-chart="pdp" data-title="Partial dependence" data-kind="d3" data-source="artifacts · explain.json">
+              <div class="before-chart" style="margin:2px 0 4px"><select id="fc-pdp" aria-label="Feature" style="width:auto"></select></div>
+              <dl class="how after-chart"><dt>How to read</dt><dd>Average predicted yield when only this feature changes. Ticks show where real data lies; the dot marks the selected region. Share and year are constrained never to lower yield.</dd></dl>
+            </div>
+            <div class="chart-window" data-chart="cv" data-title="Rolling-origin cross-validation" data-kind="d3" data-source="artifacts · explain.json">
+              <dl class="how after-chart"><dt>How to read</dt><dd>Trained only on years up to each origin and tested on the next five. Last year's yield is a reference that is hard to beat but explains nothing.</dd></dl>
+            </div>
+          </div>
+
+          <div class="section-head"><h2>Model diagnostics</h2>
+            <p>Every forecast was re-run as if standing in 2000, 2005, 2010 and 2015 with only the data available then, and compared with what happened. Prophet and statsmodels exponential smoothing are included as baselines.</p></div>
+          <div class="chart-grid">
+            <div class="chart-window" data-chart="acc" data-title="Accuracy by horizon" data-kind="d3" data-source="artifacts · backtest.json">
+              <dl class="how after-chart"><dt>How to read</dt><dd>Mean absolute percentage error of production forecasts 1–10 years ahead across all regions and both crops, against simple and library baselines.</dd></dl>
+            </div>
+            <div class="chart-window" data-chart="cov" data-title="Interval calibration" data-kind="d3" data-source="artifacts · backtest.json">
+              <dl class="how after-chart"><dt>How to read</dt><dd>How often the actual value fell inside the 80% and 95% bands by horizon. Bars near the dashed lines mean honest uncertainty.</dd></dl>
+            </div>
+            <div class="chart-window span-6" data-chart="err" data-title="Error map: which series are hardest to forecast?" data-source="artifacts · backtest.json">
+              <dl class="how after-chart"><dt>How to read</dt><dd>Each bubble is one area and crop: left to right is forecast error 1–5 years ahead, bottom to top is how often its 95% band held, size is last-year production. <b>Click one</b> to load it everywhere (crop and region filters) with its worst backtest overlaid on the fan chart, and to highlight that region in the other tabs.</dd></dl>
+            </div>
+            <div class="chart-window span-6" data-chart="modelcard" data-title="Pipeline, model card and SQL audit" data-source="backend/etl/sql" data-custom="true">
+              <div class="model-card" id="modelcard"></div>
+              <details class="sql-preview"><summary>ETL step 0 · Combine the raw PSA files (SQL)</summary><pre class="sql-code" id="sql-00"></pre></details>
+              <details class="sql-preview"><summary>ETL step 1 · Clean annual rows (SQL)</summary><pre class="sql-code" id="sql-01"></pre></details>
+              <details class="sql-preview"><summary>ETL step 2 · Harmonize regional boundaries (SQL)</summary><pre class="sql-code" id="sql-02"></pre></details>
+              <details class="sql-preview"><summary>ETL step 3 · Feature engineering with window functions (SQL)</summary><pre class="sql-code" id="sql-03"></pre></details>
+            </div>
+          </div>
+        </article>
+      </main>
+    </div>
+  </div>
+  <div class="status-bar">
+    <p class="status-bar-field">Source: PSA OpenSTAT, palay and corn volume of production and area harvested, 1987–2026</p>
+    <p class="status-bar-field" id="status-selection"></p>
+    <p class="status-bar-field" id="status-api">Connecting…</p>
+  </div>
+</div>
+
+<nav class="taskbar" aria-label="Pages">
+  <button type="button" class="start" aria-label="Back to top" id="start-orb"></button>
+  <div class="tasks">
+    <button type="button" class="task" data-tab="overview" aria-current="true">Overview</button>
+    <button type="button" class="task" data-tab="insights">More <span class="lbl-long">insights</span></button>
+    <button type="button" class="task" data-tab="predictive">Predictive <span class="lbl-long">model</span></button>
+    <button type="button" class="task" data-tab="forecast">Forecast</button>
+  </div>
+  <span class="api-state" id="taskbar-api">API</span>
+</nav>
+<div id="tip" role="tooltip"></div>
+</body>
+</html>

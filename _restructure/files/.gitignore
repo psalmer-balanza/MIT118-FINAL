@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Build output and rebuilt artifacts
+dist/
+backend/artifacts/*
+!backend/artifacts/.gitkeep
+data/processed/*.parquet
+
+# Editor and office lock files
+.~lock.*
+*.swp
+.DS_Store
+Thumbs.db

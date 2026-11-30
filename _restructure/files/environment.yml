@@ -1,0 +1,10 @@
+name: mit118
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - pip
+  - ipykernel
+  - matplotlib
+  - pip:
+      - -r backend/requirements.txt
