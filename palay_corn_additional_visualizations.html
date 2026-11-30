@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Additional Palay and Corn Visualizations</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+body{margin:0;background:#f3f6fa;color:#1f2937;font-family:Arial,Helvetica,sans-serif}
+header{background:#16324f;color:white;padding:26px 5vw}
+header h1{margin:0 0 8px;font-size:clamp(22px,3vw,32px)}
+header p{margin:0;color:#dbeafe;line-height:1.5}
+main{max-width:1300px;margin:auto;padding:22px 18px 40px}
+.intro,.panel,.note{background:white;border:1px solid #e2e8f0;border-radius:12px;padding:18px;margin-bottom:16px;box-shadow:0 2px 8px rgba(15,23,42,.04)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.panel{margin:0;min-height:360px}
+.panel h2{font-size:18px;margin:0 0 7px}
+.panel p{font-size:13px;color:#64748b;line-height:1.5;margin:0 0 12px}
+.chart{height:285px;position:relative}
+.wide{grid-column:1/-1}
+.note{font-size:13px;color:#475569;line-height:1.65;margin-top:16px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.wide{grid-column:auto}}
+</style>
+</head>
+<body>
+<header>
+<h1>Additional Data Visualizations: Palay and Corn</h1>
+<p>Five additional JavaScript charts based on the uploaded Philippine Palay and Corn dataset. The charts complement, rather than repeat, the original six visualizations.</p>
+</header>
+<main>
+<div class="intro">
+<strong>Dataset basis:</strong> <span id="records"></span> source records. These additional charts use annual data and the latest year with available national annual production values (<strong id="year"></strong>). Regional comparisons use regional-level annual observations.
+</div>
+<section class="grid">
+<article class="panel">
+<h2>7. Stacked Bar Chart — Production by Crop Subtype</h2>
+<p>Compares Irrigated and Rainfed Palay, and White and Yellow Corn. Parent-category totals are excluded to prevent double counting.</p>
+<div class="chart"><canvas id="stacked"></canvas></div>
+</article>
+<article class="panel">
+<h2>8. Histogram — Distribution of Regional Crop Yield</h2>
+<p>Shows how many regional crop observations fall within each 0.5 MT/ha yield interval.</p>
+<div class="chart"><canvas id="hist"></canvas></div>
+</article>
+<article class="panel">
+<h2>9. Bubble Chart — Area, Production and Yield</h2>
+<p>Each bubble represents a crop in a region. X-axis: harvested area; Y-axis: production; bubble size: yield.</p>
+<div class="chart"><canvas id="bubble"></canvas></div>
+</article>
+<article class="panel">
+<h2>10. Line Chart — Annual Yield Trend</h2>
+<p>Compares national yield trends for Palay and Corn, in metric tons per hectare.</p>
+<div class="chart"><canvas id="yieldTrend"></canvas></div>
+</article>
+<article class="panel wide">
+<h2>11. Bar Chart — National Yield by Crop</h2>
+<p>Compares the national average yield of Palay and Corn in the latest available annual year.</p>
+<div class="chart"><canvas id="yieldBar"></canvas></div>
+</article>
+</section>
+<div class="note">
+<strong>Interpretation and data notes</strong><br>
+• The subtype chart compares mutually exclusive subtypes only: Irrigated/Rainfed Palay and White/Yellow Corn. It does not include the overall Palay and Corn rows, because those totals already include the subtypes.<br>
+• The histogram describes the distribution of regional crop yields; it does not show the distribution of all individual farms or provinces.<br>
+• In the bubble chart, bubble radius is a visual encoding of yield, not an additional measured area. Hover over a bubble to identify its region, crop and yield.<br>
+• Yield trends use national annual aggregate rows (crop_subtype = All). The regional charts use regional annual aggregate rows. Do not combine national, regional and provincial rows in the same total.
+</div>
+</main>
+<script>
+const D = {"latestYear": 2025, "subLabels": ["Irrigated Palay", "Rainfed Palay", "White Corn", "Yellow Corn"], "subValues": [15153428, 4520962, 1960502, 6358409], "subCrop": ["Palay", "Palay", "Corn", "Corn"], "histLabels": ["0.0–0.5", "0.5–1.0", "1.0–1.5", "1.5–2.0", "2.0–2.5", "2.5–3.0", "3.0–3.5", "3.5–4.0", "4.0–4.5", "4.5–5.0", "5.0–5.5", "5.5–6.0", "6.0–6.5", "6.5–7.0"], "histValues": [0, 0, 2, 3, 0, 3, 5, 9, 3, 6, 1, 0, 2, 0], "bubble": [{"x": 89803.2, "y": 339249.8, "r": 13.22195, "label": "CORDILLERA ADMINISTRATIVE REGION (CAR) – Palay", "yield": 3.78}, {"x": 413019.3, "y": 1963769.6, "r": 16.64145, "label": "REGION I (ILOCOS REGION) – Palay", "yield": 4.75}, {"x": 617122.4, "y": 3014907.3, "r": 17.0989, "label": "REGION II (CAGAYAN VALLEY) – Palay", "yield": 4.89}, {"x": 687077.3, "y": 3541191.0, "r": 18.039, "label": "REGION III (CENTRAL LUZON) – Palay", "yield": 5.15}, {"x": 103692.5, "y": 384110.4, "r": 12.96505, "label": "REGION IV-A (CALABARZON) – Palay", "yield": 3.7}, {"x": 335627.4, "y": 1314220.1, "r": 13.70495, "label": "MIMAROPA REGION – Palay", "yield": 3.92}, {"x": 341276.6, "y": 1230731.4, "r": 12.62205, "label": "REGION V (BICOL REGION) – Palay", "yield": 3.61}, {"x": 471756.3, "y": 1485758.0, "r": 11.0229, "label": "REGION VI (WESTERN VISAYAS) – Palay", "yield": 3.15}, {"x": 160166.0, "y": 523622.5, "r": 11.4422, "label": "NEGROS ISLAND REGION – Palay", "yield": 3.27}, {"x": 76117.9, "y": 248604.0, "r": 11.431000000000001, "label": "REGION VII (CENTRAL VISAYAS) – Palay", "yield": 3.27}, {"x": 225001.8, "y": 803050.2, "r": 12.491850000000001, "label": "REGION VIII (EASTERN VISAYAS) – Palay", "yield": 3.57}, {"x": 174185.1, "y": 752888.7, "r": 15.128050000000002, "label": "REGION IX (ZAMBOANGA PENINSULA) – Palay", "yield": 4.32}, {"x": 177326.5, "y": 835445.6, "r": 16.489549999999998, "label": "REGION X (NORTHERN MINDANAO) – Palay", "yield": 4.71}, {"x": 111456.4, "y": 523455.9, "r": 16.43775, "label": "REGION XI (DAVAO REGION) – Palay", "yield": 4.7}, {"x": 337899.6, "y": 1204509.8, "r": 12.47645, "label": "REGION XII (SOCCSKSARGEN) – Palay", "yield": 3.56}, {"x": 165497.0, "y": 563924.6, "r": 11.926250000000001, "label": "REGION XIII (CARAGA) – Palay", "yield": 3.41}, {"x": 261859.2, "y": 944951.4, "r": 12.6301, "label": "BANGSAMORO AUTONOMOUS REGION IN MUSLIM MINDANAO (BARMM) – Palay", "yield": 3.61}, {"x": 49796.3, "y": 184353.2, "r": 12.95735, "label": "CORDILLERA ADMINISTRATIVE REGION (CAR) – Corn", "yield": 3.7}, {"x": 95188.6, "y": 572157.9, "r": 21.037799999999997, "label": "REGION I (ILOCOS REGION) – Corn", "yield": 6.01}, {"x": 435124.3, "y": 1952849.1, "r": 15.708000000000002, "label": "REGION II (CAGAYAN VALLEY) – Corn", "yield": 4.49}, {"x": 41484.6, "y": 249467.6, "r": 21.04725, "label": "REGION III (CENTRAL LUZON) – Corn", "yield": 6.01}, {"x": 18101.7, "y": 50579.2, "r": 9.7797, "label": "REGION IV-A (CALABARZON) – Corn", "yield": 2.79}, {"x": 26028.7, "y": 125978.6, "r": 16.939999999999998, "label": "MIMAROPA REGION – Corn", "yield": 4.84}, {"x": 84534.1, "y": 242741.6, "r": 10.05025, "label": "REGION V (BICOL REGION) – Corn", "yield": 2.87}, {"x": 44837.7, "y": 201858.6, "r": 15.757, "label": "REGION VI (WESTERN VISAYAS) – Corn", "yield": 4.5}, {"x": 81168.0, "y": 99729.1, "r": 5, "label": "NEGROS ISLAND REGION – Corn", "yield": 1.23}, {"x": 66509.4, "y": 69054.1, "r": 5, "label": "REGION VII (CENTRAL VISAYAS) – Corn", "yield": 1.04}, {"x": 39217.8, "y": 59116.2, "r": 5.2759, "label": "REGION VIII (EASTERN VISAYAS) – Corn", "yield": 1.51}, {"x": 120603.7, "y": 200776.0, "r": 5.8268, "label": "REGION IX (ZAMBOANGA PENINSULA) – Corn", "yield": 1.66}, {"x": 380417.8, "y": 1527567.4, "r": 14.054250000000001, "label": "REGION X (NORTHERN MINDANAO) – Corn", "yield": 4.02}, {"x": 173266.9, "y": 292195.7, "r": 5.9024, "label": "REGION XI (DAVAO REGION) – Corn", "yield": 1.69}, {"x": 374293.2, "y": 1085997.9, "r": 10.15525, "label": "REGION XII (SOCCSKSARGEN) – Corn", "yield": 2.9}, {"x": 35914.0, "y": 136901.7, "r": 13.34165, "label": "REGION XIII (CARAGA) – Corn", "yield": 3.81}, {"x": 372622.3, "y": 1267587.9, "r": 11.9063, "label": "BANGSAMORO AUTONOMOUS REGION IN MUSLIM MINDANAO (BARMM) – Corn", "yield": 3.4}], "years": [1987, 1988, 1989, 1990, 1991, 1992, 1993, 1994, 1995, 1996, 1997, 1998, 1999, 2000, 2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009, 2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025], "yieldTrend": {"Palay": [2.623, 2.644, 2.705, 2.808, 2.824, 2.854, 2.874, 2.886, 2.804, 2.856, 2.933, 2.699, 2.947, 3.068, 3.187, 3.28, 3.37, 3.513, 3.588, 3.684, 3.801, 3.77, 3.589, 3.622, 3.678, 3.845, 3.885, 4.002, 3.898, 3.869, 4.006, 3.972, 4.045, 4.089, 4.154, 4.112, 4.165, 4.108, 4.143], "Corn": [1.162, 1.182, 1.226, 1.271, 1.297, 1.387, 1.524, 1.504, 1.533, 1.518, 1.589, 1.624, 1.735, 1.797, 1.82, 1.803, 1.915, 2.142, 2.151, 2.366, 2.544, 2.604, 2.621, 2.552, 2.74, 2.856, 2.878, 2.976, 2.935, 2.906, 3.101, 3.095, 3.17, 3.179, 3.231, 3.269, 3.308, 3.313, 3.411]}, "yieldLabels": ["Palay", "Corn"], "yieldValues": [4.143, 3.411], "nRegional": 34, "nYield": 34, "records": 183120};
+document.getElementById('records').textContent=D.records.toLocaleString();
+document.getElementById('year').textContent=D.latestYear;
+const fmt=v=>Number(v).toLocaleString(undefined,{maximumFractionDigits:2});
+const base={responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}}};
+
+new Chart(document.getElementById('stacked'),{
+ type:'bar',
+ data:{labels:D.subLabels,datasets:[{label:'Production (MT)',data:D.subValues,backgroundColor:D.subCrop.map(c=>c==='Palay'?'#3977a8':'#e3a33b')}]},
+ options:{...base,indexAxis:'y',scales:{x:{beginAtZero:true,ticks:{callback:fmt}},y:{}}}
+});
+new Chart(document.getElementById('hist'),{
+ type:'bar',
+ data:{labels:D.histLabels,datasets:[{label:'Number of regional observations',data:D.histValues,backgroundColor:'#7c69a8'}]},
+ options:{...base,scales:{x:{title:{display:true,text:'Yield interval (MT/ha)'}},y:{beginAtZero:true,title:{display:true,text:'Number of observations'},ticks:{precision:0}}}}
+});
+new Chart(document.getElementById('bubble'),{
+ type:'bubble',
+ data:{datasets:[{label:'Regional crop observations',data:D.bubble,backgroundColor:'rgba(57,119,168,.55)',borderColor:'#3977a8'}]},
+ options:{...base,plugins:{...base.plugins,tooltip:{callbacks:{label:c=>`${c.raw.label}: ${fmt(c.raw.x)} ha; ${fmt(c.raw.y)} MT; yield ${c.raw.yield} MT/ha`}}},scales:{
+ x:{title:{display:true,text:'Harvested area (ha)'},ticks:{callback:fmt}},
+ y:{title:{display:true,text:'Production (MT)'},ticks:{callback:fmt}}
+ }}
+});
+new Chart(document.getElementById('yieldTrend'),{
+ type:'line',
+ data:{labels:D.years,datasets:[
+ {label:'Palay',data:D.yieldTrend.Palay,borderColor:'#2878a8',backgroundColor:'#2878a8',tension:.25,spanGaps:false},
+ {label:'Corn',data:D.yieldTrend.Corn,borderColor:'#d9902f',backgroundColor:'#d9902f',tension:.25,spanGaps:false}
+ ]},
+ options:{...base,scales:{x:{title:{display:true,text:'Year'}},y:{beginAtZero:false,title:{display:true,text:'Yield (MT/ha)'}}}}
+});
+new Chart(document.getElementById('yieldBar'),{
+ type:'bar',
+ data:{labels:D.yieldLabels,datasets:[{label:'Yield (MT/ha)',data:D.yieldValues,backgroundColor:['#3977a8','#e3a33b']}]},
+ options:{...base,scales:{y:{beginAtZero:true,title:{display:true,text:'Yield (MT/ha)'}}}}
+});
+</script>
+</body>
+</html>
