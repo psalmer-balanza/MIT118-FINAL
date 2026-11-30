@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Palay &amp; Corn Forecast to 2050 · Predictive Analytics</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--font:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
+--bg:#f5f4ef;--surface:#fff;--surface2:#f4f3ee;--text:#161614;--text2:#52514e;--muted:#898781;--border:rgba(22,22,20,.08);--border2:rgba(22,22,20,.14);--border3:rgba(22,22,20,.3);
+--grid:#ebe9e2;--axis:#c3c2b7;--ctx:#b9b7ae;--palay:#2a78d6;--palay2:#9fc3ee;--corn:#eb6834;--corn2:#f5b291;--up:#2a78d6;--down:#e34948;--mid:#e6e4dc;
+--model:#6250d6;--warn:#b7791f;--adv-bg:#eeedfe;--adv-ink:#4a3fb0;--tip-bg:#1c1c1a;--tip-fg:#f5f4f0;--code:#f7f6f2}
+html[data-theme=dark]{--bg:#0e0e0d;--surface:#171716;--surface2:#1f1f1d;--text:#f0efec;--text2:#c3c2b7;--muted:#8f8d85;--border:rgba(255,255,255,.08);--border2:rgba(255,255,255,.14);--border3:rgba(255,255,255,.3);
+--grid:#2a2a28;--axis:#3d3d3a;--ctx:#55544f;--palay:#3987e5;--palay2:#24518a;--corn:#d95926;--corn2:#7c3a1f;--up:#3987e5;--down:#e66767;--mid:#3a3a37;
+--model:#9085e9;--warn:#e0a34a;--adv-bg:#25224a;--adv-ink:#b9b2f5;--tip-bg:#f0efec;--tip-fg:#161614;--code:#121211}
+*{box-sizing:border-box}
+html{color-scheme:light}html[data-theme=dark]{color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 var(--font);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}
+a{color:inherit}
+.top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:20px 24px 14px;max-width:1500px;margin:0 auto}
+.brand{display:flex;gap:14px;align-items:center}
+.logo{width:42px;height:42px;border-radius:12px;background:var(--adv-bg);color:var(--adv-ink);display:grid;place-items:center;flex:none}
+h1{font-size:21px;font-weight:600;margin:0;letter-spacing:-.015em}
+h2{font-size:16.5px;font-weight:600;margin:0}
+h3{font-size:15px;font-weight:600;margin:0}
+.sub{color:var(--text2);margin:2px 0 0;font-size:13px}
+.actions{display:flex;gap:8px;align-items:center}
+.status{font-size:12px;color:var(--text2);background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:4px 10px;display:inline-flex;gap:6px;align-items:center}
+.dot{width:7px;height:7px;border-radius:50%;background:#1baf7a;display:inline-block}
+.status.demo .dot{background:var(--warn)}
+.btn{appearance:none;border:1px solid var(--border2);background:var(--surface);color:var(--text);border-radius:8px;height:32px;padding:0 12px;font:500 13px var(--font);display:inline-flex;align-items:center;gap:6px;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn:hover{border-color:var(--border3)}
+.btn.icon{width:32px;padding:0;justify-content:center}
+.layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:18px;max-width:1500px;margin:0 auto;padding:0 24px 40px}
+@media(max-width:1000px){.layout{grid-template-columns:1fr}.side{position:static!important;max-height:none!important}}
+.side{position:sticky;top:12px;align-self:start;max-height:calc(100vh - 24px);overflow:auto;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px 16px}
+.side h4{font-size:11.5px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:16px 0 8px}
+.side h4:first-child{margin-top:2px}
+.ctl{margin:0 0 12px}
+.ctl label,.ctl .lab{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;color:var(--text2);margin-bottom:5px;gap:8px}
+.ctl output{font-weight:600;color:var(--text);font-size:12.5px;white-space:nowrap}
+.hint{font-size:11.5px;color:var(--muted);margin-top:3px;line-height:1.4}
+select{appearance:none;-webkit-appearance:none;width:100%;height:32px;border:1px solid var(--border2);background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23898781' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M3 4.5l3 3 3-3'/%3E%3C/svg%3E") no-repeat right 10px center;color:var(--text);border-radius:8px;padding:0 28px 0 10px;font:500 13px var(--font)}
+select.sm{width:auto;height:28px;font-size:12px}
+input[type=range]{width:100%;accent-color:var(--model);margin:0}
+.seg{display:flex;background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:2px;gap:2px}
+.seg button{flex:1;border:0;background:transparent;color:var(--text2);font:500 12.5px var(--font);height:26px;padding:0 8px;border-radius:7px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.seg button.on{background:var(--surface);color:var(--text);box-shadow:0 0 0 1px var(--border2)}
+.seg.inline{display:inline-flex}.seg.inline button{flex:none}
+.ctl label.chk,.chk{justify-content:flex-start;display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--text2);cursor:pointer;margin-bottom:6px}
+.sw{width:10px;height:10px;border-radius:3px;display:inline-block;flex:none}
+.sw.dash{height:0;width:16px;border-radius:0;background:none!important;border-top:2px dashed}
+.sw.band{width:16px;height:10px;border-radius:2px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+@media(max-width:1250px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px 14px}
+.kpi .l{font-size:12px;color:var(--text2)}
+.kpi .v{font-size:25px;font-weight:600;letter-spacing:-.02em;line-height:1.2;margin-top:2px}
+.kpi .s{font-size:12px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}
+.card{grid-column:span 12;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px 18px 14px;min-width:0;display:flex;flex-direction:column}
+.s4{grid-column:span 4}.s5{grid-column:span 5}.s6{grid-column:span 6}.s7{grid-column:span 7}.s8{grid-column:span 8}
+@media(max-width:1250px){.s4,.s5,.s6,.s7,.s8{grid-column:span 12}}
+.card-h{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.badge{display:inline-flex;font-size:11px;font-weight:500;color:var(--adv-ink);background:var(--adv-bg);padding:1px 8px;border-radius:999px;margin-bottom:6px}
+.ctx{font-size:12px;color:var(--muted);font-weight:400;margin-left:6px}
+.insight{margin:8px 0 0;font-size:13.5px;color:var(--text2);max-width:80ch}
+.insight b{color:var(--text);font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--text2);margin:10px 0 2px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.chart{position:relative;margin-top:6px;min-height:40px}
+.chart svg{display:block;overflow:visible;font-family:var(--font)}
+.ax text{font-size:11px;font-family:var(--font)}
+.halo{paint-order:stroke;stroke:var(--surface);stroke-width:3px;stroke-linejoin:round}
+.how{margin:12px 0 0;padding-top:10px;border-top:1px dashed var(--border2);font-size:12.5px;color:var(--text2);display:grid;grid-template-columns:max-content 1fr;gap:4px 12px;line-height:1.55}
+.how dt{color:var(--muted);font-weight:500}.how dd{margin:0}
+details.sql{margin-top:10px;font-size:12px}
+details.sql summary{cursor:pointer;color:var(--text2);font-weight:500;list-style:none;display:inline-flex;gap:6px;align-items:center}
+details.sql summary::before{content:'›';display:inline-block;transition:.15s;font-size:15px}
+details.sql[open] summary::before{transform:rotate(90deg)}
+pre{background:var(--code);border:1px solid var(--border);border-radius:8px;padding:10px 12px;overflow:auto;max-height:340px;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--text);margin:8px 0 0;white-space:pre}
+.tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+.tbl th{font-weight:500;color:var(--muted);text-align:left;padding:5px 8px;border-bottom:1px solid var(--border2)}
+.tbl td{padding:5px 8px;border-bottom:1px solid var(--border)}
+.tbl .num{text-align:right}
+.empty{display:grid;place-items:center;color:var(--muted);font-size:13px;border:1px dashed var(--border2);border-radius:12px;padding:16px;text-align:center}
+.section{margin:26px 0 12px;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.section p{margin:3px 0 0;color:var(--text2);font-size:13.5px;max-width:90ch}
+.note{font-size:12.5px;color:var(--text2);background:var(--surface2);border-radius:8px;padding:9px 12px;margin-top:10px}
+.mc{font-size:13px;color:var(--text2);display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px 24px}
+.mc h4{margin:0 0 4px;font-size:13px;color:var(--text);font-weight:600}
+.mc p{margin:0}
+#tip{position:fixed;left:0;top:0;pointer-events:none;z-index:50;background:var(--tip-bg);color:var(--tip-fg);border-radius:10px;padding:9px 11px;font-size:12px;min-width:170px;max-width:300px;box-shadow:0 8px 28px rgba(0,0,0,.2);opacity:0;transition:opacity .12s}
+#tip.on{opacity:1}
+#tip .th{font-weight:600;margin-bottom:5px;font-size:12.5px}
+#tip .tr{display:flex;gap:14px;justify-content:space-between;line-height:1.6}
+#tip .tr span{opacity:.75;display:flex;align-items:center;gap:6px}
+#tip .tr i{width:8px;height:8px;border-radius:2px;display:inline-block}
+#tip .tf{margin-top:5px;opacity:.6;font-size:11px}
+.busy{opacity:.55;transition:opacity .15s}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <div class="logo" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><path d="M5 16l4-5 4 3 6-8"/><path d="M15 6h4v4"/></svg></div>
+    <div><h1>Palay &amp; Corn Forecast to 2050</h1>
+      <p class="sub">Predictive &amp; model-diagnostic analytics · PSA data 1987–2025 · DuckDB → Python models → FastAPI → D3.js</p></div>
+  </div>
+  <div class="actions">
+    <span class="status" id="status"><span class="dot"></span><span id="status-t">Connecting…</span></span>
+    <a class="btn" href="web/palay_corn_dashboard.html" id="link-dash" title="Descriptive dashboard (basic + advanced charts)">&#8592; Descriptive dashboard</a>
+    <button class="btn icon" id="btn-theme" aria-label="Light or dark mode">&#9680;</button>
+  </div>
+</header>
+
+<div class="layout">
+<aside class="side" aria-label="Filters, model parameters and What-If scenario">
+  <h4>Scope</h4>
+  <div class="ctl"><label for="f-geo">Location</label><select id="f-geo"></select></div>
+  <div class="ctl"><div class="lab">Crop</div><div class="seg" id="f-crop"><button data-v="Palay"><i class="sw" style="background:var(--palay)"></i>Palay</button><button data-v="Corn"><i class="sw" style="background:var(--corn)"></i>Corn</button></div></div>
+  <div class="ctl"><div class="lab">Measure</div><div class="seg" id="f-metric"><button data-v="prod">Production</button><button data-v="yield">Yield</button><button data-v="area">Area</button></div></div>
+  <div class="ctl"><label for="f-h">Forecast horizon <output id="o-h"></output></label><input type="range" id="f-h" min="2030" max="2050" step="1"></div>
+
+  <h4>Model parameters (re-trains)</h4>
+  <div class="ctl"><label for="f-phi">Trend damping &phi;</label>
+    <select id="f-phi"><option value="auto">Auto (fitted)</option><option value="0.8">0.80 · trend fades fast</option><option value="0.9">0.90 · moderate</option><option value="0.98">0.98 · trend persists</option></select>
+    <div class="hint">How quickly the recent trend fades into the future.</div></div>
+  <div class="ctl"><label for="f-tw">Trend vs no-change weight <output id="o-tw"></output></label><input type="range" id="f-tw" min="0" max="100" step="10">
+    <div class="hint">0% = output stays at 2025 level, 100% = pure trend model. 50% is the backtested default.</div></div>
+
+  <h4>What-If scenario</h4>
+  <div class="ctl"><label for="f-yg">Extra yield growth <output id="o-yg"></output></label><input type="range" id="f-yg" min="-2" max="3" step="0.1">
+    <div class="hint">e.g. better seeds or fertilizer: % per year on top of the trend.</div></div>
+  <div class="ctl"><label for="f-ag">Extra area change <output id="o-ag"></output></label><input type="range" id="f-ag" min="-2" max="2" step="0.1">
+    <div class="hint">e.g. land conversion (−) or expansion (+), % per year.</div></div>
+  <div class="ctl"><label for="f-sd"><span id="l-sd">Irrigated share by 2050</span> <output id="o-sd"></output></label><input type="range" id="f-sd" min="-30" max="30" step="5">
+    <div class="hint">Phased in to 2050. Effect comes from the driver model (see SHAP section).</div></div>
+  <div class="ctl"><label for="f-sp">One-year shock (e.g. El Niño) <output id="o-sp"></output></label><input type="range" id="f-sp" min="0" max="40" step="5">
+    <label for="f-sy" style="margin-top:6px">in year <output id="o-sy"></output></label><input type="range" id="f-sy" min="2026" max="2050" step="1"></div>
+  <div class="ctl"><label class="chk"><input type="checkbox" id="f-ton"> Production target</label>
+    <label for="f-tp">Target vs 2025 <output id="o-tp"></output></label><input type="range" id="f-tp" min="-30" max="100" step="5">
+    <div class="hint">Shows the probability of reaching it each year.</div></div>
+  <button class="btn" id="btn-reset" style="width:100%;justify-content:center">Reset scenario</button>
+</aside>
+
+<main>
+  <section class="kpis" id="kpis" aria-label="Forecast summary"></section>
+
+  <div class="grid">
+    <article class="card">
+      <div class="card-h">
+        <div><span class="badge">Predictive · Time-series fan chart</span><h3>Forecast with 80% and 95% prediction intervals <span class="ctx" id="ctx-fan"></span></h3></div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <label class="chk" style="margin:0"><input type="checkbox" id="f-ov"> Backtest overlay</label>
+          <select class="sm" id="f-ovo" aria-label="Backtest origin"></select>
+        </div>
+      </div>
+      <p class="insight" id="in-fan"></p>
+      <div class="legend" id="lg-fan"></div>
+      <div class="chart" id="ch-fan"></div>
+      <dl class="how"><dt>How to read</dt><dd>Dots are actual harvests; the dashed gray line is their 5-year moving average. To the right of the divider, the solid line is the median forecast and the shaded fans hold 80% (dark) and 95% (light) of 2,000 simulated futures. The fan widens because uncertainty grows with distance. When a scenario is active, the gray dashed line is the baseline for comparison. <b>Backtest overlay</b> redraws a past forecast (made with data up to that year) against what really happened.</dd>
+      <dt>Model</dt><dd id="fan-model"></dd></dl>
+      <details class="sql"><summary>Show SQL (data for this chart)</summary><pre id="sql-fan"></pre></details>
+    </article>
+
+    <article class="card s6">
+      <div class="card-h"><div><span class="badge">Predictive · Risk curve</span><h3>Chance of reaching the target <span class="ctx" id="ctx-risk"></span></h3></div></div>
+      <p class="insight" id="in-risk"></p>
+      <div class="chart" id="ch-risk"></div>
+      <dl class="how"><dt>How to read</dt><dd>Share of simulated futures in which production is at or above the target, year by year. The dashed line marks 50% (as likely as not). Turn on <b>Production target</b> in the sidebar to use it.</dd></dl>
+    </article>
+
+    <article class="card s6">
+      <div class="card-h"><div><span class="badge">Predictive · Distribution</span><h3>Spread of outcomes in <span id="t-dist">2050</span> <span class="ctx" id="ctx-dist"></span></h3></div></div>
+      <p class="insight" id="in-dist"></p>
+      <div class="chart" id="ch-dist"></div>
+      <dl class="how"><dt>How to read</dt><dd>The forecast for the final year as a distribution rather than one number. The bar shows the median, the 50%, 80% and 95% ranges, and the 2025 actual for reference.</dd></dl>
+    </article>
+  </div>
+
+  <div class="section"><div><h2>Why the model predicts what it does (Explainable AI)</h2>
+    <p>A gradient-boosting driver model explains each region's yield from structural drivers: technology trend (year), irrigated or yellow-corn share, scale, area change, island group and crop. SHAP values are computed exactly over all 64 feature combinations.</p></div></div>
+  <div class="grid">
+    <article class="card s7">
+      <div class="card-h"><div><span class="badge">XAI · SHAP summary (beeswarm)</span><h3>What pushes yield up or down <span class="ctx" id="ctx-swarm"></span></h3></div></div>
+      <p class="insight" id="in-swarm"></p>
+      <div class="legend" id="lg-swarm"></div>
+      <div class="chart" id="ch-swarm"></div>
+      <dl class="how"><dt>How to read</dt><dd>Each dot is one region in one year. Its position shows how much that feature moved the predicted yield (right = higher; 0.10 ≈ +10%). Color shows the feature's value (blue low, red high). Features are sorted by overall importance. <b>Click a dot</b> to select that region and year: the waterfall, the forecast and the diagnostics all follow.</dd></dl>
+      <details class="sql"><summary>Show SQL (model input)</summary><pre id="sql-swarm"></pre></details>
+    </article>
+    <article class="card s5">
+      <div class="card-h"><div><span class="badge">XAI · Feature-importance waterfall</span><h3>One prediction, explained <span class="ctx" id="ctx-wf"></span></h3></div></div>
+      <p class="insight" id="in-wf"></p>
+      <div class="chart" id="ch-wf"></div>
+      <dl class="how"><dt>How to read</dt><dd>Starts from the average yield across all regions and years, then each feature adds (blue) or removes (red) yield, ending at this region's predicted yield. The actual yield is shown for comparison.</dd></dl>
+    </article>
+    <article class="card s6">
+      <div class="card-h"><div><span class="badge">XAI · Partial dependence plot</span><h3>Average effect of one driver</h3></div>
+        <select class="sm" id="f-pdp" aria-label="Feature"></select></div>
+      <p class="insight" id="in-pdp"></p>
+      <div class="chart" id="ch-pdp"></div>
+      <dl class="how"><dt>How to read</dt><dd>Predicted yield when only this feature changes and everything else stays as observed. Ticks along the bottom show where real data lies; the dot marks the selected region. Irrigated and yellow share and year are constrained to never lower yield (domain knowledge).</dd></dl>
+    </article>
+    <article class="card s6">
+      <div class="card-h"><div><span class="badge">Validation · Driver model</span><h3>Rolling-origin cross-validation</h3></div></div>
+      <p class="insight" id="in-cv"></p>
+      <div class="chart" id="ch-cv"></div>
+      <dl class="how"><dt>How to read</dt><dd>The model is trained only on years up to each origin and tested on the next five, so it never sees the future. "Last year's yield" is a reference: it is hard to beat year-to-year, but it cannot explain <i>why</i> yields differ. That is the driver model's job.</dd></dl>
+    </article>
+  </div>
+
+  <div class="section"><div><h2>Model diagnostics</h2>
+    <p>Every forecast was re-run as if we were standing in 2000, 2005, 2010 and 2015, using only the data available then, and compared with what actually happened.</p></div></div>
+  <div class="grid">
+    <article class="card s6">
+      <div class="card-h"><div><span class="badge">Diagnostic · Accuracy by horizon</span><h3>Error grows with distance</h3></div></div>
+      <p class="insight" id="in-acc"></p>
+      <div class="legend" id="lg-acc"></div>
+      <div class="chart" id="ch-acc"></div>
+      <dl class="how"><dt>How to read</dt><dd>Mean absolute percentage error (MAPE) of production forecasts 1–10 years ahead across all regions and both crops, compared with two simple baselines.</dd></dl>
+    </article>
+    <article class="card s6">
+      <div class="card-h"><div><span class="badge">Diagnostic · Interval calibration</span><h3>Do the bands tell the truth?</h3></div></div>
+      <p class="insight" id="in-cov"></p>
+      <div class="legend" id="lg-cov"></div>
+      <div class="chart" id="ch-cov"></div>
+      <dl class="how"><dt>How to read</dt><dd>How often the actual value fell inside the 80% and 95% bands, by horizon. Bars near the dashed lines mean honest uncertainty. The band width factor k was tuned on the 2000/2005 backtests only.</dd></dl>
+    </article>
+    <article class="card">
+      <div class="card-h"><div><span class="badge">Diagnostic · Error map (cross-filter)</span><h3>Which series are hardest to forecast?</h3></div></div>
+      <p class="insight" id="in-err"></p>
+      <div class="legend" id="lg-err"></div>
+      <div class="chart" id="ch-err"></div>
+      <dl class="how"><dt>How to read</dt><dd>Each bubble is one region and crop: left to right is forecast error (1–5 years ahead), bottom to top is how often its 95% band held, and size is 2025 production. Points to the lower right are high-error or out-of-pattern series. <b>Click one</b> to load it in the fan chart with its worst backtest overlaid, so you can see the raw observations the model missed.</dd></dl>
+    </article>
+  </div>
+
+  <div class="section"><div><h2>Pipeline, model card &amp; SQL audit</h2></div></div>
+  <div class="grid">
+    <article class="card"><div class="mc" id="modelcard"></div>
+      <details class="sql"><summary>ETL step 1 · Clean annual rows (SQL)</summary><pre id="sql-01"></pre></details>
+      <details class="sql"><summary>ETL step 2 · Harmonize regional boundaries (SQL)</summary><pre id="sql-02"></pre></details>
+      <details class="sql"><summary>ETL step 3 · Feature engineering with window functions (SQL)</summary><pre id="sql-03"></pre></details>
+    </article>
+  </div>
+</main>
+</div>
+<div id="tip" role="tooltip"></div>
+<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+<script src="web/forecast.js"></script>
+</body>
+</html>
