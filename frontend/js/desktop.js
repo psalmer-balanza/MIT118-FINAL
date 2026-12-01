@@ -198,6 +198,14 @@ async function openWin(name, { focus = true, animateIt = true } = {}) {
   const wasHidden = !shown(name);
   const wasMin = win.classList.contains('is-min');
   if (!win.style.width) applyGeom(win, defaultGeom(name));
+  // A page opened from closed fills the screen above the taskbar, as the single big window used to.
+  // Restore Down returns it to the cascade size; minimizing and restoring keeps whatever the user set.
+  const fresh = win.classList.contains('is-closed') && !isMobile();
+  if (fresh && !win.classList.contains('is-max')) {
+    win.dataset.prev = JSON.stringify(defaultGeom(name));
+    win.classList.add('is-max');
+    setMaxButton(win, true);
+  }
   win.classList.remove('is-closed', 'is-min');
   if (focus) focusWin(name); else syncTaskbar();
   emit('page:open', name);
@@ -705,7 +713,7 @@ function openStart() {
       <button data-act="cascade">Cascade windows</button>
       <button data-act="side">Show pages side by side</button>
       <button data-act="desk">Show desktop</button>
-      <button data-act="bg">Background: ${rice ? 'Rice terraces' : 'Aero'}</button>
+      <button data-act="bg">Background: ${rice ? 'Rice field' : 'Aero'}</button>
       <button data-act="wall">Animation: ${anim ? 'On' : 'Off'}</button>
       <button data-act="office" class="crt-only">Back to the office</button>
       <span class="sm-spacer"></span>
@@ -825,7 +833,8 @@ function buildWallpaper() {
   wp.innerHTML = html;
   document.body.prepend(wp);
   if (store.get('w7-wallpaper') === 'still') document.documentElement.classList.add('wp-still');
-  if (store.get('w7-background') === 'rice') wp.classList.add('wp-rice');
+  // The rice-field photo is the default background; the Start menu can switch to plain Aero.
+  if (store.get('w7-bg') !== 'aero') wp.classList.add('wp-rice');
 }
 function toggleWallpaper() {
   const still = document.documentElement.classList.toggle('wp-still');
@@ -833,7 +842,7 @@ function toggleWallpaper() {
 }
 function toggleBackground() {
   const rice = $('.wallpaper').classList.toggle('wp-rice');
-  store.set('w7-background', rice ? 'rice' : 'aero');
+  store.set('w7-bg', rice ? 'rice' : 'aero');
 }
 
 /* =====================================================================

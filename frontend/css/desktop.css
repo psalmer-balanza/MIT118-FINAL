@@ -305,9 +305,9 @@ body.peeking .desk-icons { opacity: .25; }
 .start-menu .sm-power { justify-content: center !important; margin-top: 4px; background: linear-gradient(#e8a08e, #c74420 50%, #a32b0a) !important; border: 1px solid rgba(0, 0, 0, .5) !important; }
 
 /* Rice-terrace desktop background (Start menu toggle) */
-.wallpaper.wp-rice { background: #3a7fc8 url("../assets/rice-terraces.svg") center / cover no-repeat; }
+.wallpaper.wp-rice { background: #c98a4a url("../assets/rice-field.jpg") center 55% / cover no-repeat; }
 .wallpaper.wp-rice .hills, .wallpaper.wp-rice .r2 { display: none; }
-.wallpaper.wp-rice .ribbon, .wallpaper.wp-rice .streak { opacity: .25; }
+.wallpaper.wp-rice .ribbon, .wallpaper.wp-rice .streak { opacity: .18; mix-blend-mode: soft-light; }
 
 /* =====================================================================
    Logon screen (landing page)
@@ -318,9 +318,9 @@ body.peeking .desk-icons { opacity: .25; }
 }
 .logon[hidden] { display: none !important; }
 .logon-wall { position: fixed; inset: 0; z-index: -1; overflow: hidden;
-  background: #2d7fcf url("../assets/rice-terraces.svg") center / cover no-repeat; }
+  background: #c98a4a url("../assets/rice-field.jpg") center 55% / cover no-repeat; }
 .logon-wall::after { content: ""; position: absolute; inset: 0;
-  background: radial-gradient(ellipse at 50% 40%, rgba(10, 40, 80, .15), rgba(5, 20, 45, .55) 80%); }
+  background: linear-gradient(rgba(8, 28, 52, .55), rgba(8, 28, 52, .35) 45%, rgba(8, 28, 52, .5)); }
 .logon-mist { position: absolute; left: -20%; right: -20%; top: 40%; height: 30%; opacity: .45;
   background: radial-gradient(50% 50% at 50% 50%, rgba(255, 255, 255, .8), transparent 70%); filter: blur(30px);
   animation: lg-mist 30s ease-in-out infinite alternate; }

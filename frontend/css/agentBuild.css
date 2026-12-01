@@ -29,7 +29,7 @@
   left: 0;
   top: 0;
   will-change: transform;
-  transition: opacity 0.5s ease;
+  transition: opacity 0.25s ease;
   filter: drop-shadow(1px 2px 1px rgba(0, 0, 0, 0.35));
 }
 .ab-cursor svg {
@@ -169,4 +169,11 @@
   .ab-layer { display: none; }
   .ab-on .window:not(.ab-done):not(.ab-building) { visibility: visible; }
   .ab-on .ab-part:not(.ab-in) { opacity: 1; }
+}
+
+.ab-cursor.ab-typing svg {
+  animation: ab-tap 0.11s steps(2, jump-none) infinite;
+}
+@keyframes ab-tap {
+  50% { transform: translate(0.8px, 1.6px) scale(0.94); }
 }

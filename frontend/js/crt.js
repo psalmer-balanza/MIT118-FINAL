@@ -116,21 +116,23 @@ async function build() {
   rightRest.rotation.y = -Math.PI / 2; rightRest.position.set(X1, H / 2, (Z1 - 0.77) / 2);
   room.add(floor, ceil, back, front, leftRest, rightRest);
 
-  // Rice terraces outside the window (the logon wallpaper), lit like daylight.
+  // The rice field outside the window (the logon and desktop background), lit like daylight.
   const outside = new T.Mesh(new T.PlaneGeometry(9, 6), new T.MeshBasicMaterial({ color: 0xffffff, fog: false }));
   outside.rotation.y = -Math.PI / 2; outside.position.set(X1 + 1.2, 3.1, -3.77);
-  // The SVG has no intrinsic size, so rasterize it to a small canvas first.
+  // Draw the photo into a 16:9 canvas, cropped to cover it.
   const img = new Image();
   img.onload = () => {
     const c = document.createElement('canvas');
     c.width = 1280; c.height = 720;
-    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    const k = Math.max(c.width / img.naturalWidth, c.height / img.naturalHeight);
+    const sw = c.width / k, sh = c.height / k;
+    c.getContext('2d').drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) * 0.62, sw, sh, 0, 0, c.width, c.height);
     const tex = new T.CanvasTexture(c);
     tex.colorSpace = T.SRGBColorSpace;
     outside.material.map = tex; outside.material.needsUpdate = true;
     if (mode !== 'seated') frame();
   };
-  img.src = 'assets/rice-terraces.svg';
+  img.src = 'assets/rice-field.jpg';
   room.add(outside);
 
   const props = names.filter(n => n !== 'floor' && n !== 'celling').map(n => loaded[n]);

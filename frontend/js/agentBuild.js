@@ -148,7 +148,10 @@
     c.from = null;
     c.anchor = null;
     c.busy = false;
-    c.el.classList.remove("ab-working");
+    c.el.classList.remove("ab-working", "ab-typing");
+    // Fade out soon after finishing instead of hovering over the finished window.
+    clearTimeout(c.restT);
+    c.restT = setTimeout(() => { if (!c.busy && !queue.length) c.el.classList.add("ab-rest"); }, 380);
     const next = waiters.shift();
     if (next) next();
   }
@@ -283,7 +286,7 @@
       if (queue.length || active) return;
       statusEl.classList.remove("ab-show");
       for (const c of cursors) if (!c.busy) c.el.classList.add("ab-rest");
-    }, 1600);
+    }, 450);
   }
  
   function wake() {
@@ -362,12 +365,85 @@
     for (const c of team) release(c);
   }
  
+  /* ---------- typing motion for text blocks ---------- */
+
+  const TEXT_TAGS = new Set(["P", "H1", "H2", "H3", "H4", "H5", "H6", "LI", "UL", "OL", "DL", "LABEL", "LEGEND", "OUTPUT"]);
+  const TEXT_SEL = ".insight,.chart-subtitle,.hint,.toolbar-note,.how,.section-head,.status-bar-field,.chart-legend";
+
+  function isTextPart(el) {
+    if (el.querySelector("canvas,svg,img,input,select,button,details,table,.js-plotly-plot,.chart,.d3-chart,.metric-card,fieldset")) return false;
+    if ((el.textContent || "").trim().length < 4) return false;
+    return TEXT_TAGS.has(el.tagName) || el.matches(TEXT_SEL);
+  }
+
+  // The cursor "types" the block: characters appear in bursts with pauses at spaces and punctuation,
+  // line by line, and the arrow shakes a little with every keystroke.
+  async function typeText(c, p, sp) {
+    const text = (p.textContent || "").replace(/\s+/g, " ").trim();
+    const n = text.length;
+    const cs = getComputedStyle(p);
+    const r = p.getBoundingClientRect();
+    const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.3;
+    const L = Math.max(1, Math.round(r.height / lh));
+    const total = Math.min(1800, Math.max(300, n * 22)) * TEMPO * c.pace * Math.max(0.6, sp);
+
+    const times = new Array(n);
+    let acc = 0;
+    for (let i = 0; i < n; i++) {
+      let d = rand(0.45, 1.5);
+      const ch = text[i];
+      if (ch === " ") d *= 1.7;
+      else if (",.;:".includes(ch)) d *= 3.2;
+      if (Math.random() < 0.035) d += 5;
+      acc += d;
+      times[i] = acc;
+    }
+    for (let i = 0; i < n; i++) times[i] = (times[i] / acc) * total;
+
+    await moveTo(c, p, 0, 0.5 / L, rand(180, 320) * sp * TEMPO * c.pace, 0, 0);
+    p.style.clipPath = "inset(0 100% 100% 0)";
+    p.classList.add("ab-in");
+    click(c);
+    c.el.classList.add("ab-typing");
+
+    await new Promise((resolve) => {
+      const t0 = performance.now();
+      let k = 0;
+      let lastLine = 0;
+      const step = (now) => {
+        const el = now - t0;
+        while (k < n && times[k] <= el) k++;
+        const pos = (k / n) * L;
+        const line = Math.min(L - 1, Math.floor(pos));
+        const fr = k >= n ? 1 : pos - line;
+        const y0 = (line / L) * 100;
+        const y1 = ((line + 1) / L) * 100;
+        const x = Math.max(0, Math.min(100, fr * 100));
+        p.style.clipPath =
+          "polygon(0 0,100% 0,100% " + y0.toFixed(2) + "%," + x.toFixed(2) + "% " + y0.toFixed(2) + "%," +
+          x.toFixed(2) + "% " + y1.toFixed(2) + "%,0 " + y1.toFixed(2) + "%)";
+        c.from = null;
+        c.anchor = { el: p, fx: Math.min(0.995, fr), fy: (line + 0.5) / L, dx: rand(-1.2, 1.2), dy: rand(-2, 2) };
+        if (line !== lastLine) { lastLine = line; click(c); }
+        if (k < n) requestAnimationFrame(step);
+        else resolve();
+      };
+      requestAnimationFrame(step);
+    });
+    p.style.clipPath = "";
+    c.el.classList.remove("ab-typing");
+  }
+
   async function assemble(c, group, sp) {
     const first = group[0];
     const r = first.getBoundingClientRect();
     const onScreen = r.bottom > -40 && r.top < innerHeight + 40;
     if (!onScreen || r.width < 2 || r.height < 2) {
       for (const p of group) reveal(p, 0);
+      return;
+    }
+    if (group.length === 1 && isTextPart(first)) {
+      await typeText(c, first, sp);
       return;
     }
     await moveTo(c, first, 0.02, 0.5, rand(260, 420) * sp, 0, 0);
@@ -379,7 +455,6 @@
     c.t0 = performance.now();
     c.dur = dur;
     await new Promise((res) => (c.arrive = res));
-    await wait(60 * sp * TEMPO * c.pace);
   }
  
   function reveal(p, dur) {
