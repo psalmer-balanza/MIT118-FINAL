@@ -696,7 +696,6 @@ function openStart() {
   closeStart();
   hidePeek(true);
   const anim = !document.documentElement.classList.contains('wp-still');
-  const rice = $('.wallpaper')?.classList.contains('wp-rice');
   const m = document.createElement('div');
   m.className = 'start-menu';
   m.setAttribute('aria-label', 'Start menu');
@@ -713,7 +712,7 @@ function openStart() {
       <button data-act="cascade">Cascade windows</button>
       <button data-act="side">Show pages side by side</button>
       <button data-act="desk">Show desktop</button>
-      <button data-act="bg">Background: ${rice ? 'Rice field' : 'Aero'}</button>
+      <button data-act="bg">Desktop background…</button>
       <button data-act="wall">Animation: ${anim ? 'On' : 'Off'}</button>
       <button data-act="office" class="crt-only">Back to the office</button>
       <span class="sm-spacer"></span>
@@ -732,7 +731,7 @@ function openStart() {
       cascade: () => { layoutDefault(); WINS.forEach(n => { if (shown(n)) refit(W(n)); }); syncTaskbar(); },
       side: sideBySide,
       desk: toggleDesktop,
-      bg: toggleBackground,
+      bg: openPersonalize,
       wall: toggleWallpaper,
       office: toOffice,
       switch: () => logOff(),
@@ -833,16 +832,243 @@ function buildWallpaper() {
   wp.innerHTML = html;
   document.body.prepend(wp);
   if (store.get('w7-wallpaper') === 'still') document.documentElement.classList.add('wp-still');
-  // The rice-field photo is the default background; the Start menu can switch to plain Aero.
-  if (store.get('w7-bg') !== 'aero') wp.classList.add('wp-rice');
+  applyBackground(savedBackground());
 }
 function toggleWallpaper() {
   const still = document.documentElement.classList.toggle('wp-still');
   store.set('w7-wallpaper', still ? 'still' : 'anim');
 }
-function toggleBackground() {
-  const rice = $('.wallpaper').classList.toggle('wp-rice');
-  store.set('w7-bg', rice ? 'rice' : 'aero');
+
+/* ---------- Desktop background picker (Personalize window) ---------- */
+const BACKGROUNDS = [
+  { id: 'rice', name: 'Paddy field', group: 'Pictures', img: 'assets/rice-field.jpg', color: '#c98a4a' },
+  { id: 'terraces', name: 'Rice terraces', group: 'Pictures', img: 'assets/rice-terraces.svg', color: '#2f7fd0' },
+  { id: 'aero', name: 'Aero (animated)', group: 'Pictures' },
+  { id: 'c-blue', name: 'Windows blue', group: 'Solid colors', color: '#3a6ea5' },
+  { id: 'c-green', name: 'Paddy green', group: 'Solid colors', color: '#3f7d3a' },
+  { id: 'c-harvest', name: 'Harvest gold', group: 'Solid colors', color: '#c28a2c' },
+  { id: 'c-slate', name: 'Slate', group: 'Solid colors', color: '#3b4654' },
+];
+const BG_FITS = { fill: 'Fill', fit: 'Fit', stretch: 'Stretch', center: 'Center' };
+const BG_SIZE = { fill: 'cover', fit: 'contain', stretch: '100% 100%', center: 'auto' };
+function savedBackground() {
+  const id = store.get('w7-bg') || 'rice';
+  const fit = BG_FITS[store.get('w7-bg-fit')] ? store.get('w7-bg-fit') : 'fill';
+  if (id === 'custom') {
+    const img = store.get('w7-bg-custom');
+    return img ? { id, img, fit } : { id: 'rice', fit };
+  }
+  return { id: BACKGROUNDS.some(b => b.id === id) ? id : 'rice', fit };
+}
+function bgOption(id, customImg) {
+  if (id === 'custom') return { id, name: 'Your picture', img: customImg, color: '#1e2a38' };
+  return BACKGROUNDS.find(b => b.id === id) || BACKGROUNDS[0];
+}
+function applyBackground(sel) {
+  const wp = $('.wallpaper');
+  if (!wp) return;
+  const opt = bgOption(sel.id, sel.img);
+  wp.classList.remove('wp-rice', 'wp-photo', 'wp-solid');
+  wp.style.removeProperty('--wp-img');
+  wp.style.removeProperty('--wp-color');
+  wp.style.removeProperty('--wp-size');
+  wp.style.removeProperty('--wp-pos');
+  wp.dataset.bg = opt.id;
+  if (opt.img) {
+    wp.classList.add('wp-photo');
+    if (opt.id === 'rice') wp.classList.add('wp-rice');
+    wp.style.setProperty('--wp-img', `url("${new URL(opt.img, document.baseURI).href}")`);
+    wp.style.setProperty('--wp-color', opt.color);
+    wp.style.setProperty('--wp-size', BG_SIZE[sel.fit] || 'cover');
+    if (sel.fit !== 'fill' || opt.id !== 'rice') wp.style.setProperty('--wp-pos', 'center');
+  } else if (opt.color) {
+    wp.classList.add('wp-solid');
+    wp.style.setProperty('--wp-color', opt.color);
+  }
+}
+function saveBackground(sel) {
+  let ok = true;
+  if (sel.id === 'custom') {
+    try { localStorage.setItem('w7-bg-custom', sel.img); } catch (e) { ok = false; }
+  }
+  store.set('w7-bg', ok ? sel.id : 'rice');
+  store.set('w7-bg-fit', sel.fit);
+  return ok;
+}
+// Downscale a chosen picture so it fits in localStorage and keeps the desktop light.
+function readPicture(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const im = new Image();
+    im.onload = () => {
+      const k = Math.min(1, 1920 / im.naturalWidth, 1200 / im.naturalHeight);
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(im.naturalWidth * k));
+      c.height = Math.max(1, Math.round(im.naturalHeight * k));
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL('image/jpeg', 0.82));
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); reject(new Error('unreadable')); };
+    im.src = url;
+  });
+}
+
+let personalize = null;
+function closePersonalize(revert) {
+  if (!personalize) return;
+  if (revert) applyBackground(personalize.original);
+  personalize.el.remove();
+  personalize = null;
+}
+function openPersonalize() {
+  closeStart();
+  closeDeskMenu();
+  if (personalize) { personalize.el.querySelector('.bg-option[aria-checked=true]')?.focus(); return; }
+  const original = savedBackground();
+  const sel = { ...original };
+  let custom = original.id === 'custom' ? original.img : store.get('w7-bg-custom');
+  const el = document.createElement('div');
+  el.className = 'window active personalize ab-skip ab-done';
+  el.setAttribute('role', 'dialog');
+  el.setAttribute('aria-label', 'Desktop Background');
+  const thumb = o => o.img
+    ? `<span class="bg-thumb" style="background-image:url('${o.img}')"></span>`
+    : o.color ? `<span class="bg-thumb" style="background:${o.color}"></span>`
+    : '<span class="bg-thumb bg-thumb-aero"></span>';
+  const groups = [...new Set(BACKGROUNDS.map(b => b.group))];
+  el.innerHTML = `
+    <div class="title-bar">
+      <div class="title-bar-text">Desktop Background</div>
+      <div class="title-bar-controls"><button aria-label="Close" data-pz="cancel"></button></div>
+    </div>
+    <div class="window-body has-space">
+      <p class="pz-lead">Choose your desktop background</p>
+      <p class="pz-sub">Click a picture to preview it on your desktop, then save.</p>
+      <div class="pz-list" role="radiogroup" aria-label="Backgrounds">
+        ${groups.map(g => `<div class="pz-group">${g}</div><div class="pz-grid">
+          ${BACKGROUNDS.filter(b => b.group === g).map(b => `<button type="button" class="bg-option" role="radio" data-bg="${b.id}">${thumb(b)}<span class="bg-name">${b.name}</span></button>`).join('')}
+        </div>`).join('')}
+        <div class="pz-group">Your pictures</div>
+        <div class="pz-grid pz-custom"></div>
+      </div>
+      <div class="pz-row">
+        <label for="pz-fit">Picture position:</label>
+        <select id="pz-fit">${Object.entries(BG_FITS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
+        <button type="button" data-pz="browse">Browse…</button>
+        <input type="file" accept="image/*" hidden>
+      </div>
+      <p class="pz-status" role="status"></p>
+      <section class="field-row pz-actions">
+        <button type="button" data-pz="save" class="default">Save changes</button>
+        <button type="button" data-pz="cancel">Cancel</button>
+      </section>
+    </div>`;
+  const fitSel = $('#pz-fit', el);
+  const status = $('.pz-status', el);
+  const fileIn = $('input[type=file]', el);
+  const renderCustom = () => {
+    $('.pz-custom', el).innerHTML = custom
+      ? `<button type="button" class="bg-option" role="radio" data-bg="custom"><span class="bg-thumb" style="background-image:url('${custom}')"></span><span class="bg-name">Your picture</span></button>`
+      : '<p class="pz-empty">Use Browse… to add a picture from your computer.</p>';
+  };
+  const sync = () => {
+    $$('.bg-option', el).forEach(b => {
+      const on = b.dataset.bg === sel.id;
+      b.setAttribute('aria-checked', String(on));
+      b.tabIndex = on ? 0 : -1;
+    });
+    fitSel.value = sel.fit;
+    const opt = bgOption(sel.id, custom);
+    fitSel.disabled = !opt.img;
+    applyBackground({ ...sel, img: custom });
+  };
+  renderCustom();
+  sync();
+  el.addEventListener('click', e => {
+    const opt = e.target.closest('.bg-option');
+    if (opt) { sel.id = opt.dataset.bg; status.textContent = ''; sync(); return; }
+    const act = e.target.closest('[data-pz]')?.dataset.pz;
+    if (act === 'cancel') closePersonalize(true);
+    else if (act === 'browse') fileIn.click();
+    else if (act === 'save') {
+      const ok = saveBackground({ ...sel, img: custom });
+      if (!ok) { status.textContent = 'That picture is too large to keep after a reload. Try a smaller one.'; return; }
+      closePersonalize(false);
+    }
+  });
+  el.addEventListener('keydown', e => {
+    const opts = $$('.bg-option', el);
+    const i = opts.indexOf(document.activeElement);
+    if (i < 0 || !['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'].includes(e.key)) return;
+    e.preventDefault();
+    const next = opts[(i + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1) + opts.length) % opts.length];
+    sel.id = next.dataset.bg; sync(); next.focus();
+  });
+  fitSel.addEventListener('change', () => { sel.fit = fitSel.value; sync(); });
+  fileIn.addEventListener('change', async () => {
+    const f = fileIn.files[0];
+    fileIn.value = '';
+    if (!f) return;
+    status.textContent = 'Loading picture…';
+    try {
+      custom = await readPicture(f);
+      sel.id = 'custom';
+      status.textContent = '';
+      renderCustom();
+      sync();
+    } catch (e) {
+      status.textContent = 'That file could not be opened as a picture.';
+    }
+  });
+  enablePersonalizeDrag(el);
+  document.body.appendChild(el);
+  personalize = { el, original };
+  $('.bg-option[aria-checked=true]', el)?.focus({ preventScroll: true });
+}
+function enablePersonalizeDrag(el) {
+  const bar = $('.title-bar', el);
+  bar.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || e.target.closest('button')) return;
+    const r = el.getBoundingClientRect();
+    const dx = e.clientX - r.left, dy = e.clientY - r.top;
+    el.style.transform = 'none';
+    el.style.left = `${r.left}px`; el.style.top = `${r.top}px`;
+    bar.setPointerCapture(e.pointerId);
+    const move = ev => {
+      el.style.left = `${Math.min(innerWidth - 80, Math.max(-r.width + 80, ev.clientX - dx))}px`;
+      el.style.top = `${Math.min(innerHeight - 70, Math.max(0, ev.clientY - dy))}px`;
+    };
+    const up = () => { bar.removeEventListener('pointermove', move); bar.removeEventListener('pointerup', up); };
+    bar.addEventListener('pointermove', move);
+    bar.addEventListener('pointerup', up);
+  });
+}
+
+// Right-click on the empty desktop opens a small menu with Personalize, as in Windows 7.
+let deskMenu = null;
+function closeDeskMenu() { deskMenu?.remove(); deskMenu = null; }
+function onDesktopContext(e) {
+  const t = e.target;
+  if (!(t === document.body || t === document.documentElement || t.classList?.contains('desk-icons'))) return;
+  e.preventDefault();
+  closeDeskMenu();
+  closeStart();
+  const m = document.createElement('div');
+  m.className = 'desk-menu';
+  m.setAttribute('role', 'menu');
+  m.innerHTML = '<button type="button" role="menuitem" data-dm="desk">Show desktop</button><hr><button type="button" role="menuitem" data-dm="pz">Personalize</button>';
+  document.body.appendChild(m);
+  m.style.left = `${Math.min(e.clientX, innerWidth - m.offsetWidth - 4)}px`;
+  m.style.top = `${Math.min(e.clientY, innerHeight - m.offsetHeight - 44)}px`;
+  m.addEventListener('click', ev => {
+    const a = ev.target.closest('[data-dm]')?.dataset.dm;
+    if (!a) return;
+    closeDeskMenu();
+    if (a === 'pz') openPersonalize(); else toggleDesktop();
+  });
+  deskMenu = m;
+  $('button', m).focus({ preventScroll: true });
 }
 
 /* =====================================================================
@@ -956,10 +1182,14 @@ function init() {
   }
   document.addEventListener('pointerdown', e => {
     if (startMenu && !e.target.closest('.start-menu, #start-orb')) closeStart();
+    if (deskMenu && !e.target.closest('.desk-menu')) closeDeskMenu();
   });
+  document.addEventListener('contextmenu', onDesktopContext);
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
+    if (deskMenu) { closeDeskMenu(); return; }
     if (startMenu) { closeStart(); orb()?.focus(); return; }
+    if (personalize) { closePersonalize(true); return; }
     const m = $('.chart-window.is-max');
     if (m) unmaximize(m);
   });

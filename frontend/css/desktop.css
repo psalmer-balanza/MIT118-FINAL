@@ -304,10 +304,61 @@ body.peeking .desk-icons { opacity: .25; }
 }
 .start-menu .sm-power { justify-content: center !important; margin-top: 4px; background: linear-gradient(#e8a08e, #c74420 50%, #a32b0a) !important; border: 1px solid rgba(0, 0, 0, .5) !important; }
 
-/* Rice-terrace desktop background (Start menu toggle) */
-.wallpaper.wp-rice { background: #c98a4a url("../assets/rice-field.jpg") center 55% / cover no-repeat; }
-.wallpaper.wp-rice .hills, .wallpaper.wp-rice .r2 { display: none; }
-.wallpaper.wp-rice .ribbon, .wallpaper.wp-rice .streak { opacity: .18; mix-blend-mode: soft-light; }
+/* ---------- Desktop backgrounds (picture, solid color) chosen in the Personalize window ---------- */
+.wallpaper.wp-photo { background: var(--wp-color, #c98a4a) var(--wp-img) var(--wp-pos, center 55%) / var(--wp-size, cover) no-repeat; }
+.wallpaper.wp-photo .hills, .wallpaper.wp-photo .r2 { display: none; }
+.wallpaper.wp-photo .ribbon, .wallpaper.wp-photo .streak { opacity: .18; mix-blend-mode: soft-light; }
+.wallpaper.wp-solid { background: var(--wp-color); }
+.wallpaper.wp-solid .ribbon, .wallpaper.wp-solid .streak, .wallpaper.wp-solid .hills { display: none; }
+.wallpaper.wp-solid .bubble { opacity: .35; }
+
+.personalize.window[role=dialog] { visibility: visible; opacity: 1; transition: none; }
+.personalize {
+  position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2000006;
+  width: 560px; max-width: calc(100vw - 16px); max-height: calc(100vh - 60px); display: flex; flex-direction: column;
+  font: 9pt "Segoe UI", Tahoma, sans-serif;
+}
+.personalize .title-bar { cursor: default; touch-action: none; user-select: none; }
+.personalize .window-body { display: flex; flex-direction: column; min-height: 0; overflow: auto; }
+.personalize .pz-lead { margin: 0 0 2px; font-size: 12pt; color: #1e395b; }
+.personalize .pz-sub { margin: 0 0 8px; color: #555; }
+.personalize .pz-list {
+  flex: 1 1 auto; min-height: 120px; overflow: auto; padding: 4px 8px 8px; background: #fff;
+  border: 1px solid #8e8f8f; border-radius: 2px;
+}
+.personalize .pz-group { margin: 8px 0 4px; padding-bottom: 2px; color: #1e395b; border-bottom: 1px solid #dfe6ef; }
+.personalize .pz-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; }
+.personalize .bg-option {
+  all: unset; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 5px; border: 1px solid transparent; border-radius: 3px; cursor: default; text-align: center;
+}
+.personalize .bg-option:hover { background: linear-gradient(#f2f8fe, #e3effc); border-color: #b8d6fb; }
+.personalize .bg-option[aria-checked=true] { background: linear-gradient(#e4f1fd, #cde4fb); border-color: #7da2ce; }
+.personalize .bg-option:focus-visible { outline: 1px dotted #000; outline-offset: -3px; }
+.personalize .bg-thumb {
+  display: block; width: 100%; aspect-ratio: 16 / 10; border: 1px solid #9aa4b0; box-shadow: 0 1px 3px rgba(0, 0, 0, .25);
+  background-size: cover; background-position: center;
+}
+.personalize .bg-thumb-aero { background: linear-gradient(180deg, #0b5fae 0%, #2f8fdc 34%, #8fd3ff 72%, #e2f6ff 100%); }
+.personalize .bg-name { line-height: 1.2; }
+.personalize .pz-empty { margin: 4px 0; color: #666; grid-column: 1 / -1; }
+.personalize .pz-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.personalize .pz-row select { min-width: 110px; }
+.personalize .pz-status { min-height: 1.3em; margin: 6px 0 0; color: #a32b0a; }
+.personalize .pz-actions { justify-content: flex-end; margin-top: 4px; }
+
+.desk-menu {
+  position: fixed; z-index: 2000012; min-width: 160px; padding: 2px; box-sizing: border-box;
+  border: 1px solid #979797; background: #f0f0f0; box-shadow: 2px 2px 4px rgba(0, 0, 0, .35);
+  font: 9pt "Segoe UI", Tahoma, sans-serif;
+}
+.desk-menu button {
+  all: unset; box-sizing: border-box; display: block; width: 100%; padding: 4px 20px 4px 26px; border: 1px solid transparent; border-radius: 3px;
+}
+.desk-menu button { min-width: 0; min-height: 0; background: none; box-shadow: none; animation: none; color: #000; font: inherit; text-align: left; border-color: transparent !important; }
+.desk-menu button::before, .desk-menu button::after { display: none; }
+.desk-menu button:hover, .desk-menu button:focus-visible { background: linear-gradient(#f1f6fd, #dbe8f8); border-color: #a8c8f0 !important; }
+.desk-menu hr { margin: 2px 2px 2px 26px; border: 0; border-top: 1px solid #d7d7d7; }
 
 /* =====================================================================
    Logon screen (landing page)
