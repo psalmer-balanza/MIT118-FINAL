@@ -13,6 +13,14 @@ const TABS = { overview, insights, predictive, forecast };
 const dirty = new Set(Object.keys(TABS));
 const $ = id => document.getElementById(id);
 
+// Each page lives in its own desktop window (desktop.js). A page renders only while its window is
+// open and not minimized; otherwise it is marked dirty and re-queries when the window comes back.
+function isOpen(tab) {
+  const w = $(`win-${tab}`);
+  return !!w && !w.classList.contains('is-min') && !w.classList.contains('is-closed')
+    && !document.body.classList.contains('logged-out');
+}
+
 // Turn <div class="chart-window" data-chart="key" data-title="..."> into a 7.css window with
 // title bar, subtitle, chart, insight, expandable SQL preview and a status bar.
 function mountWindows() {
@@ -44,14 +52,18 @@ function mountWindows() {
   });
 }
 
+// The focused page window sets the active tab (sidebar hints follow it).
 function showTab(tab) {
-  document.querySelectorAll('[role=tab]').forEach(b => b.setAttribute('aria-selected', String(b.id === `tabbtn-${tab}`)));
-  document.querySelectorAll('.tab-panel').forEach(p => { p.hidden = p.id !== `tab-${tab}`; });
-  document.querySelectorAll('.taskbar .task').forEach(b => b.setAttribute('aria-current', String(b.dataset.tab === tab)));
+  if (!TABS[tab]) return;
   setTab(tab);
-  if (dirty.has(tab)) renderTab(tab);
-  else resizeVisible();
+  openTab(tab);
   try { history.replaceState(null, '', `#${tab}`); } catch (e) { /* file:// or sandboxed */ }
+}
+
+// A page window was opened or restored: render it if it is stale.
+function openTab(tab) {
+  if (!TABS[tab] || !state.meta || !isOpen(tab)) return;
+  if (dirty.has(tab)) renderTab(tab);
 }
 
 async function renderTab(tab) {
@@ -60,25 +72,14 @@ async function renderTab(tab) {
   if (tab === 'predictive') whatif.runWhatIf();
 }
 
-function resizeVisible() {
-  requestAnimationFrame(() => {
-    document.querySelectorAll(`#tab-${state.tab} .js-plotly-plot`).forEach(el => window.Plotly.Plots.resize(el));
-    if (state.tab === 'forecast') forecast.redraw();
-  });
-}
-
 function invalidate(tabs = Object.keys(TABS)) {
   tabs.forEach(t => dirty.add(t));
-  if (dirty.has(state.tab)) renderTab(state.tab);
+  [...dirty].filter(isOpen).forEach(renderTab);
 }
 
 function wire() {
-  document.querySelectorAll('[role=tab]').forEach(b => b.addEventListener('click', () => showTab(b.id.replace('tabbtn-', ''))));
-  document.querySelectorAll('.taskbar .task').forEach(b => b.addEventListener('click', () => {
-    showTab(b.dataset.tab);
-    document.querySelector('.main-window').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }));
-  $('start-orb').addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+  document.addEventListener('page:focus', e => showTab(e.detail.tab));
+  document.addEventListener('page:open', e => openTab(e.detail.tab));
 
   // Global filters: every tab re-queries (lazily for hidden tabs).
   on('filters', () => {
@@ -90,7 +91,7 @@ function wire() {
     overview.highlight();
     insights.highlight();
     forecast.highlight();
-    if (state.tab === 'predictive') {
+    if (isOpen('predictive')) {
       predictive.highlight();
       whatif.resetWhatIfForSelection();
     } else {
@@ -100,17 +101,8 @@ function wire() {
   // Model settings: predictive tab only.
   on('predictive', () => invalidate(['predictive']));
   // Forecast scenario sliders re-fit the forecast; view toggles only redraw.
-  on('forecast', () => { if (state.tab === 'forecast') forecast.reloadForecast(); else dirty.add('forecast'); });
+  on('forecast', () => { if (isOpen('forecast')) forecast.reloadForecast(); else dirty.add('forecast'); });
   on('forecast-view', () => forecast.redraw());
-
-  let lastW = 0, t = null;
-  new ResizeObserver(entries => {
-    const w = Math.round(entries[0].contentRect.width);
-    if (w === lastW) return;
-    lastW = w;
-    clearTimeout(t);
-    t = setTimeout(() => { if (state.tab === 'forecast') forecast.redraw(); }, 150);
-  }).observe(document.querySelector('main'));
 }
 
 function apiStatus({ ok, ms, error }) {
@@ -140,7 +132,8 @@ async function boot() {
   await forecast.init(meta);
   wire();
   const initial = (location.hash || '').replace('#', '');
-  showTab(TABS[initial] ? initial : 'overview');
+  if (TABS[initial]) setTab(initial);
+  invalidate([]);
 }
 
 boot();

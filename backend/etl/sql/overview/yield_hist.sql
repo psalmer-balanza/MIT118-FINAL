@@ -1,14 +1,20 @@
--- Distribution of provincial annual yield, binned in SQL, with mean, median and standard deviation.
+-- Distribution of provincial yield over the year range (total production / total area harvested per province),
+-- binned in SQL, with mean, median and standard deviation.
 WITH prov AS (
-    SELECT geolocation, yield_mt_per_ha AS yield
+    SELECT geolocation,
+           SUM(production_mt) / NULLIF(SUM(area_harvested_ha), 0) AS yield,
+           COUNT(DISTINCT year) AS years
     FROM crops
     WHERE crop = $crop
       AND crop_subtype = 'All'
       AND geo_level = 'province'
       AND period_type = 'annual'
-      AND year = $year
-      AND yield_mt_per_ha IS NOT NULL
+      AND year BETWEEN $year_from AND $year_to
+      AND production_mt IS NOT NULL
+      AND area_harvested_ha > 0
       AND ($region = 'ALL' OR region = $region)
+    GROUP BY geolocation
+    HAVING yield IS NOT NULL
 ),
 summary AS (
     SELECT AVG(yield) AS mean_yield,

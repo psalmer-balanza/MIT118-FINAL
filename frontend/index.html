@@ -8,63 +8,126 @@
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/7.css">
 <link rel="stylesheet" href="css/dashboard.css">
+<link rel="stylesheet" href="css/agentBuild.css">
+<link rel="stylesheet" href="css/desktop.css">
+<script src="js/agentBuild.js"></script>
 <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
 <script src="js/vista_bubbles.js"></script>
 <script type="module" src="js/main.js"></script>
+<script type="module" src="js/desktop.js"></script>
 </head>
-<body class="desktop">
-<div class="window glass active main-window">
+<body class="desktop logged-out">
+<div class="logon" id="logon" role="dialog" aria-modal="true" aria-labelledby="logon-title">
+  <div class="logon-wall" aria-hidden="true"><div class="logon-mist"></div><div class="logon-glint"></div></div>
+  <div class="logon-inner">
+    <header class="logon-head">
+      <p class="logon-kicker">MIT118 Group · Final project</p>
+      <h1 id="logon-title">Palay &amp; Corn Production Explorer</h1>
+      <p class="logon-lede">Forty years of Philippine rice and corn harvests from the PSA, explored region by region: what was produced, where yields fell short, and where production is heading by 2050.</p>
+    </header>
+
+    <div class="logon-pick" id="logon-pick">
+      <p class="logon-prompt">Choose a crop to sign in</p>
+      <div class="logon-tiles">
+        <button type="button" class="logon-tile" data-crop="Palay">
+          <span class="tile-frame"><svg viewBox="0 0 96 96" aria-hidden="true"><defs><linearGradient id="lt-p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd3ff"/><stop offset="1" stop-color="#e9f7ff"/></linearGradient></defs><rect width="96" height="96" fill="url(#lt-p)"/><path d="M0 70 Q48 58 96 70 V96 H0Z" fill="#5cbf3f"/><path d="M0 80 Q48 70 96 80 V96 H0Z" fill="#3fa531"/><g fill="none" stroke-linecap="round"><path d="M48 92 Q46 60 30 34" stroke="#4f8a2a" stroke-width="3"/><path d="M48 92 Q50 58 66 30" stroke="#4f8a2a" stroke-width="3"/><path d="M48 92 V40" stroke="#5c9a2f" stroke-width="3"/></g><g fill="#e8b54a"><ellipse cx="30" cy="34" rx="3" ry="5" transform="rotate(-35 30 34)"/><ellipse cx="34" cy="40" rx="3" ry="5" transform="rotate(-30 34 40)"/><ellipse cx="27" cy="42" rx="3" ry="5" transform="rotate(-50 27 42)"/><ellipse cx="66" cy="30" rx="3" ry="5" transform="rotate(30 66 30)"/><ellipse cx="62" cy="37" rx="3" ry="5" transform="rotate(25 62 37)"/><ellipse cx="69" cy="38" rx="3" ry="5" transform="rotate(45 69 38)"/><ellipse cx="48" cy="38" rx="3" ry="5"/><ellipse cx="44" cy="45" rx="3" ry="5" transform="rotate(-20 44 45)"/><ellipse cx="52" cy="45" rx="3" ry="5" transform="rotate(20 52 45)"/></g></svg></span>
+          <span class="tile-name">Palay</span>
+          <span class="tile-stats" data-stats="Palay">Loading figures…</span>
+        </button>
+        <button type="button" class="logon-tile" data-crop="Corn">
+          <span class="tile-frame"><svg viewBox="0 0 96 96" aria-hidden="true"><defs><linearGradient id="lt-c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd27a"/><stop offset="1" stop-color="#fff3d6"/></linearGradient></defs><rect width="96" height="96" fill="url(#lt-c)"/><path d="M0 74 Q48 64 96 74 V96 H0Z" fill="#7cc24a"/><path d="M48 92 C30 80 26 60 34 40 C38 60 44 74 48 92Z" fill="#4f9a2f"/><path d="M48 92 C66 80 70 60 62 40 C58 60 52 74 48 92Z" fill="#5fae36"/><ellipse cx="48" cy="46" rx="11" ry="27" fill="#f2b632"/><g fill="#ffd45a" stroke="#d99a1c" stroke-width=".8"><circle cx="44" cy="30" r="3"/><circle cx="51" cy="30" r="3"/><circle cx="44" cy="37" r="3"/><circle cx="51" cy="37" r="3"/><circle cx="44" cy="44" r="3"/><circle cx="51" cy="44" r="3"/><circle cx="44" cy="51" r="3"/><circle cx="51" cy="51" r="3"/><circle cx="44" cy="58" r="3"/><circle cx="51" cy="58" r="3"/><circle cx="47.5" cy="23" r="2.6"/><circle cx="47.5" cy="65" r="2.6"/></g><path d="M48 92 C38 82 36 70 40 58 L48 74 L56 58 C60 70 58 82 48 92Z" fill="#3f8a28"/></svg></span>
+          <span class="tile-name">Corn</span>
+          <span class="tile-stats" data-stats="Corn">Loading figures…</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="logon-welcome" id="logon-welcome" hidden>
+      <span class="logon-spinner" aria-hidden="true"></span>
+      <span class="logon-welcome-text">Welcome</span>
+    </div>
+
+    <section class="logon-info" aria-label="About this project">
+      <div class="logon-card">
+        <h2>The data</h2>
+        <p id="logon-data">PSA OpenSTAT quarterly volume of production and area harvested for palay and corn, by region and province.</p>
+      </div>
+      <div class="logon-card">
+        <h2>Four windows</h2>
+        <ul>
+          <li><b>Overview</b> trend, regions, island groups and yield spread</li>
+          <li><b>More insights</b> harvest calendar, shocks and what drove change</li>
+          <li><b>Predictive model</b> early warning for provincial yield shortfalls</li>
+          <li><b>Forecast</b> production to 2050 with what-if scenarios</li>
+        </ul>
+      </div>
+      <div class="logon-card">
+        <h2>How to use it</h2>
+        <p>Every page is its own window: drag it by the title bar, resize it from the corner, snap it to a screen edge, or minimize it to the taskbar. The Filters window drives all of them.</p>
+      </div>
+    </section>
+  </div>
+  <footer class="logon-foot">
+    <label class="logon-skip"><input type="checkbox" id="logon-skip"> Skip this screen next time</label>
+    <span class="logon-brand">MIT118 <b>Group</b></span>
+    <span class="logon-credit">Wallpaper: original rice-terrace illustration</span>
+  </footer>
+</div>
+
+<section class="window glass desk-window filters-window" id="win-filters" data-win="filters" aria-label="Filters">
   <div class="title-bar">
-    <div class="title-bar-text"><span class="orb" aria-hidden="true"></span>Palay &amp; Corn Production Explorer, Philippines</div>
+    <div class="title-bar-text"><span class="orb" aria-hidden="true"></span>Filters</div>
   </div>
   <div class="window-body has-space">
-    <div class="app">
-      <aside class="sidebar" id="sidebar" aria-label="Global filters">
-        <fieldset data-tabs="overview insights predictive forecast">
-          <legend>Crop</legend>
-          <div class="crop-tabs" id="f-crop">
-            <button type="button" data-value="Palay" aria-pressed="true"><span class="swatch" style="background:var(--palay)"></span>Palay</button>
-            <button type="button" data-value="Corn" aria-pressed="false"><span class="swatch" style="background:var(--corn)"></span>Corn</button>
-          </div>
-        </fieldset>
-        <fieldset data-tabs="overview insights predictive forecast">
-          <legend>Region</legend>
-          <select id="f-region" aria-label="Region"></select>
-          <p class="hint" id="f-region-hint"></p>
-        </fieldset>
-        <fieldset data-tabs="overview insights predictive forecast">
-          <legend>Years <output class="years-out" id="o-years"></output></legend>
-          <div class="range-pair">
-            <label for="f-year-from" class="field-label">From</label>
-            <input type="range" id="f-year-from" step="1">
-            <label for="f-year-to" class="field-label">To</label>
-            <input type="range" id="f-year-to" step="1">
-          </div>
-          <p class="hint" id="f-years-hint"></p>
-        </fieldset>
-        <fieldset data-tabs="overview forecast">
-          <legend>Measure</legend>
-          <select id="f-metric" aria-label="Measure"></select>
-        </fieldset>
-        <fieldset data-tabs="overview insights predictive forecast" id="highlight-box" hidden>
-          <legend>Cross-filter</legend>
-          <div class="highlight-chip"><span id="highlight-text"></span><button type="button" id="highlight-clear">Clear</button></div>
-        </fieldset>
-        <button type="button" id="f-reset">Reset filters</button>
-        <p class="hint" id="tab-hint"></p>
-      </aside>
+    <aside class="sidebar" id="sidebar" aria-label="Global filters">
+      <fieldset data-tabs="overview insights predictive forecast">
+        <legend>Crop</legend>
+        <div class="crop-tabs" id="f-crop">
+          <button type="button" data-value="Palay" aria-pressed="true"><span class="swatch" style="background:var(--palay)"></span>Palay</button>
+          <button type="button" data-value="Corn" aria-pressed="false"><span class="swatch" style="background:var(--corn)"></span>Corn</button>
+        </div>
+      </fieldset>
+      <fieldset data-tabs="overview insights predictive forecast">
+        <legend>Region</legend>
+        <select id="f-region" aria-label="Region"></select>
+        <p class="hint" id="f-region-hint"></p>
+      </fieldset>
+      <fieldset data-tabs="overview insights predictive forecast">
+        <legend>Years <output class="years-out" id="o-years"></output></legend>
+        <div class="range-pair">
+          <label for="f-year-from" class="field-label">From</label>
+          <input type="range" id="f-year-from" step="1">
+          <label for="f-year-to" class="field-label">To</label>
+          <input type="range" id="f-year-to" step="1">
+        </div>
+        <p class="hint" id="f-years-hint"></p>
+      </fieldset>
+      <fieldset data-tabs="overview forecast">
+        <legend>Measure</legend>
+        <select id="f-metric" aria-label="Measure"></select>
+      </fieldset>
+      <fieldset data-tabs="overview insights predictive forecast" id="highlight-box" hidden>
+        <legend>Cross-filter</legend>
+        <div class="highlight-chip"><span id="highlight-text"></span><button type="button" id="highlight-clear">Clear</button></div>
+      </fieldset>
+      <button type="button" id="f-reset">Reset filters</button>
+      <p class="hint" id="tab-hint"></p>
+    </aside>
+  </div>
+  <div class="status-bar">
+    <p class="status-bar-field">Source: PSA OpenSTAT, 1987–2026</p>
+    <p class="status-bar-field" id="status-selection"></p>
+    <p class="status-bar-field" id="status-api">Connecting…</p>
+  </div>
+</section>
 
-      <main>
-        <menu role="tablist" class="page-tabs" aria-label="Dashboard pages">
-          <button role="tab" id="tabbtn-overview" aria-controls="tab-overview" aria-selected="true">Overview</button>
-          <button role="tab" id="tabbtn-insights" aria-controls="tab-insights" aria-selected="false">More insights</button>
-          <button role="tab" id="tabbtn-predictive" aria-controls="tab-predictive" aria-selected="false">Predictive model</button>
-          <button role="tab" id="tabbtn-forecast" aria-controls="tab-forecast" aria-selected="false">Forecast</button>
-        </menu>
-
-        <!-- Overview -->
-        <article role="tabpanel" class="tab-panel" id="tab-overview" aria-labelledby="tabbtn-overview">
+<section class="window glass desk-window page-window" id="win-overview" data-win="overview" aria-label="Overview">
+  <div class="title-bar">
+    <div class="title-bar-text"><span class="orb" aria-hidden="true"></span>Overview · Palay &amp; Corn Production Explorer</div>
+  </div>
+  <div class="window-body has-space">
+  <article class="tab-panel" id="tab-overview">
           <div class="metric-row" id="kpi-overview" aria-label="Metric cards"></div>
           <div class="chart-grid">
             <div class="chart-window span-6" data-chart="trend" data-title="Annual trend"></div>
@@ -74,9 +137,15 @@
             <div class="chart-window" data-chart="quarter_box" data-title="Quarterly yield spread"></div>
           </div>
         </article>
+  </div>
+</section>
 
-        <!-- More insights -->
-        <article role="tabpanel" class="tab-panel" id="tab-insights" aria-labelledby="tabbtn-insights" hidden>
+<section class="window glass desk-window page-window" id="win-insights" data-win="insights" aria-label="More insights">
+  <div class="title-bar">
+    <div class="title-bar-text"><span class="orb" aria-hidden="true"></span>More insights · Palay &amp; Corn Production Explorer</div>
+  </div>
+  <div class="window-body has-space">
+  <article class="tab-panel" id="tab-insights">
           <div class="chart-grid">
             <div class="chart-window" data-chart="harvest_calendar" data-title="Harvest calendar"></div>
             <div class="chart-window" data-chart="subtype_mix" data-title="Subtype mix"></div>
@@ -86,9 +155,15 @@
             <div class="chart-window" data-chart="treemap" data-title="Where production is concentrated"></div>
           </div>
         </article>
+  </div>
+</section>
 
-        <!-- Predictive model -->
-        <article role="tabpanel" class="tab-panel" id="tab-predictive" aria-labelledby="tabbtn-predictive" hidden>
+<section class="window glass desk-window page-window" id="win-predictive" data-win="predictive" aria-label="Predictive model">
+  <div class="title-bar">
+    <div class="title-bar-text"><span class="orb" aria-hidden="true"></span>Predictive model · Palay &amp; Corn Production Explorer</div>
+  </div>
+  <div class="window-body has-space">
+  <article class="tab-panel" id="tab-predictive">
           <div class="toolbar" id="pred-toolbar">
             <div class="field field-md">
               <span class="field-label">Forecast made after</span>
@@ -138,9 +213,15 @@
             </div>
           </div>
         </article>
+  </div>
+</section>
 
-        <!-- Forecast -->
-        <article role="tabpanel" class="tab-panel" id="tab-forecast" aria-labelledby="tabbtn-forecast" hidden>
+<section class="window glass desk-window page-window" id="win-forecast" data-win="forecast" aria-label="Forecast">
+  <div class="title-bar">
+    <div class="title-bar-text"><span class="orb" aria-hidden="true"></span>Forecast · Palay &amp; Corn Production Explorer</div>
+  </div>
+  <div class="window-body has-space">
+  <article class="tab-panel" id="tab-forecast">
           <div class="toolbar" id="fc-toolbar">
             <div class="field field-md"><label for="fc-h">Forecast horizon <output id="o-fc-h"></output></label><input type="range" id="fc-h" min="2030" max="2050" step="1"></div>
             <div class="field field-md"><label for="fc-phi">Trend damping φ (re-trains)</label>
@@ -213,23 +294,17 @@
             </div>
           </div>
         </article>
-      </main>
-    </div>
   </div>
-  <div class="status-bar">
-    <p class="status-bar-field">Source: PSA OpenSTAT, palay and corn volume of production and area harvested, 1987–2026</p>
-    <p class="status-bar-field" id="status-selection"></p>
-    <p class="status-bar-field" id="status-api">Connecting…</p>
-  </div>
-</div>
+</section>
 
 <nav class="taskbar" aria-label="Pages">
-  <button type="button" class="start" aria-label="Back to top" id="start-orb"></button>
+  <button type="button" class="start" aria-label="Start" id="start-orb"></button>
   <div class="tasks">
-    <button type="button" class="task" data-tab="overview" aria-current="true">Overview</button>
-    <button type="button" class="task" data-tab="insights">More <span class="lbl-long">insights</span></button>
-    <button type="button" class="task" data-tab="predictive">Predictive <span class="lbl-long">model</span></button>
-    <button type="button" class="task" data-tab="forecast">Forecast</button>
+    <button type="button" class="task" data-win="filters">Filters</button>
+    <button type="button" class="task" data-win="overview" aria-current="true">Overview</button>
+    <button type="button" class="task" data-win="insights">More <span class="lbl-long">insights</span></button>
+    <button type="button" class="task" data-win="predictive">Predictive <span class="lbl-long">model</span></button>
+    <button type="button" class="task" data-win="forecast">Forecast</button>
   </div>
   <span class="api-state" id="taskbar-api">API</span>
 </nav>

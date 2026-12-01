@@ -1,12 +1,13 @@
--- Quarterly provincial yield: five-number summary, mean and 1.5 x IQR outliers per quarter.
+-- Quarterly provincial yield over the year range (one point per province and year): five-number summary,
+-- mean and 1.5 x IQR outliers per quarter.
 WITH prov AS (
-    SELECT period, geolocation, yield_mt_per_ha AS yield
+    SELECT period, year, geolocation, yield_mt_per_ha AS yield
     FROM crops
     WHERE crop = $crop
       AND crop_subtype = 'All'
       AND geo_level = 'province'
       AND period_type = 'quarter'
-      AND year = $year
+      AND year BETWEEN $year_from AND $year_to
       AND yield_mt_per_ha IS NOT NULL
       AND ($region = 'ALL' OR region = $region)
 ),
@@ -16,7 +17,8 @@ q AS (
            MEDIAN(yield) AS median,
            QUANTILE_CONT(yield, 0.75) AS q3,
            AVG(yield) AS mean,
-           COUNT(*) AS provinces
+           COUNT(DISTINCT geolocation) AS provinces,
+           COUNT(*) AS observations
     FROM prov
     GROUP BY period
 ),
@@ -30,7 +32,7 @@ fenced AS (
 SELECT f.*,
        (SELECT AVG(yield) FROM prov) AS overall_mean,
        COALESCE(LIST(p.yield ORDER BY p.yield) FILTER (WHERE p.yield < f.lower_fence OR p.yield > f.upper_fence), []) AS outliers,
-       COALESCE(LIST(p.geolocation ORDER BY p.yield) FILTER (WHERE p.yield < f.lower_fence OR p.yield > f.upper_fence), []) AS outlier_names
+       COALESCE(LIST(p.geolocation || ' ' || p.year ORDER BY p.yield) FILTER (WHERE p.yield < f.lower_fence OR p.yield > f.upper_fence), []) AS outlier_names
 FROM fenced f JOIN prov p USING (period)
 GROUP BY ALL
 ORDER BY period

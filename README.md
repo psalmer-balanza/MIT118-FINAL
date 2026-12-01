@@ -7,12 +7,12 @@ styled with 7.css (Windows 7).
 
 Four tabs share one set of sidebar filters (crop, region, year range, measure):
 
-| Tab | What it answers |
-|---|---|
-| Overview | How much is produced, where, how yield is distributed, and how it moves through the year (5 basic charts + metric cards) |
-| More insights | Seasonality, subtype mix, weather-like yield shocks, regional gains, what drove the latest change, concentration (6 advanced charts) |
+| Tab              | What it answers                                                                                                                                                                                                                                               |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Overview         | How much is produced, where, how yield is distributed, and how it moves through the year (5 basic charts + metric cards)                                                                                                                                      |
+| More insights    | Seasonality, subtype mix, weather-like yield shocks, regional gains, what drove the latest change, concentration (6 advanced charts)                                                                                                                          |
 | Predictive model | Early warning: by July (Q2) or October (Q3), which provinces will end the year with a yield shortfall? Decision surface, ROC / PR / lift / cost with a threshold slider, errors by region, province timeline, 2026 outlook, coefficients and a what-if engine |
-| Forecast | Production, yield and area to 2050 with 80% / 95% fans, What-If scenarios, SHAP / PDP explanations and backtest diagnostics |
+| Forecast         | Production, yield and area to 2050 with 80% / 95% fans, What-If scenarios, SHAP / PDP explanations and backtest diagnostics                                                                                                                                   |
 
 Every chart has an insight sentence, tooltips and a "View SQL query" panel that shows the exact SQL it ran.
 

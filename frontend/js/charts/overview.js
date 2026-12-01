@@ -90,9 +90,9 @@ const DRAW = {
         type: 'bar', x: part.map(r => r.region_code), y: part.map(r => r.production_mt), name: st,
         marker: { color: SUBTYPE_COLORS[st] || C.blue, opacity: part.map(r => (sel && r.region !== sel ? 0.3 : 1)),
                   line: { color: '#fff', width: 1 }, cornerradius: 3 },
-        customdata: part.map(r => [r.region, r.share_of_subtype, r.yoy_change ?? 0]),
+        customdata: part.map(r => [r.region, r.share_of_subtype, pctChange(r.change)]),
         hovertemplate: `<b>%{customdata[0]}</b><br>${st}: %{y:,.0f} t<br>Share of national ${st.toLowerCase()}: %{customdata[1]:.1%}` +
-          '<br>Change vs prior year: %{customdata[2]:+.1%}<br><i>Click to highlight this region</i><extra></extra>',
+          `<br>Change ${resp.meta.base_year}–${resp.meta.year}: %{customdata[2]}<br><i>Click to highlight this region</i><extra></extra>`,
       };
     });
     const el = plot('region_bar-graph', traces, layout(340, {
@@ -116,13 +116,13 @@ const DRAW = {
       type: 'pie', labels: rows.map(r => r.island_group), values: rows.map(r => r.production_mt), hole: 0.62, sort: false,
       direction: 'clockwise', marker: { colors: rows.map(r => ISLAND_COLORS[r.island_group]), line: { color: '#fff', width: 2 } },
       textinfo: 'label+percent', textposition: 'outside', automargin: true, textfont: { size: 12, color: C.ink },
-      customdata: rows.map(r => [r.yoy_change ?? 0, r.regions]),
-      hovertemplate: '<b>%{label}</b><br>%{value:,.0f} t (%{percent})<br>Change vs prior year: %{customdata[0]:+.1%}' +
+      customdata: rows.map(r => [pctChange(r.change), r.regions]),
+      hovertemplate: `<b>%{label}</b><br>%{value:,.0f} t (%{percent})<br>Change ${resp.meta.base_year}–${resp.meta.year}: %{customdata[0]}` +
         '<br>Regions reporting: %{customdata[1]}<extra></extra>',
     }], layout(340, {
       legend: { orientation: 'h', y: -0.05, yanchor: 'top', x: 0.5, xanchor: 'center' },
       margin: { l: 24, r: 24, t: 24, b: 24 },
-      annotations: [{ text: `<b>${(resp.meta.total / 1e6).toFixed(2)}M t</b><br><span style="font-size:11px;color:${C.ink2}">${resp.meta.year} total</span>`,
+      annotations: [{ text: `<b>${(resp.meta.total / 1e6).toFixed(2)}M t</b><br><span style="font-size:11px;color:${C.ink2}">${resp.meta.period_label} total</span>`,
         showarrow: false, x: 0.5, y: 0.5, font: { size: 16, color: C.ink } }],
     }));
   },
@@ -176,7 +176,7 @@ const DRAW = {
       marker: { symbol: 'circle-open', size: 8, color: C.red, line: { width: 2 } }, text: names,
       hovertemplate: '<b>%{text}</b><br>%{x}: %{y:.2f} t/ha<extra></extra>' });
     const overall = rows[0].overall_mean;
-    traces.push({ type: 'scatter', x: [null], y: [null], mode: 'lines', name: `Year mean ${overall.toFixed(2)} t/ha`,
+    traces.push({ type: 'scatter', x: [null], y: [null], mode: 'lines', name: `Mean ${overall.toFixed(2)} t/ha`,
       line: { color: C.orange, width: 1.5, dash: 'dot' }, hoverinfo: 'skip' });
     plot('quarter_box-graph', traces, layout(340, {
       shapes: [{ type: 'line', xref: 'paper', x0: 0, x1: 1, y0: overall, y1: overall, line: { color: C.orange, width: 1.5, dash: 'dot' } }],
@@ -193,6 +193,10 @@ export function bindClick(el, fn) {
     const pt = ev.points && ev.points[0];
     if (pt && pt.customdata) fn(pt);
   });
+}
+
+function pctChange(v) {
+  return v == null ? 'n/a' : `${v >= 0 ? '+' : ''}${(v * 100).toFixed(1)}%`;
 }
 
 export const regionFromCode = code => (state.meta.regions.find(r => r.region_code === code) || {}).region;

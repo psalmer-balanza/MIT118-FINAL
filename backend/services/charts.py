@@ -110,9 +110,19 @@ def overview_trend(crop, region, year_from, year_to, metric):
                     insight=insight)
 
 
+def base_year(y0: int, y1: int) -> int:
+    """Year the change is measured from: the first year of the range, or the prior year for a single-year range."""
+    return y0 if y1 > y0 else y1 - 1
+
+
+def span(y0: int, y1: int) -> str:
+    return str(y1) if y0 == y1 else f"{y0}–{y1}"
+
+
 def overview_region_bar(crop, region, year_from, year_to):
-    _, y1 = clamp_years(year_from, year_to)
-    rows, sql = db.run_sql("overview/region_bar", {"crop": crop, "year": y1})
+    y0, y1 = clamp_years(year_from, year_to)
+    b0 = base_year(y0, y1)
+    rows, sql = db.run_sql("overview/region_bar", {"crop": crop, "year_from": y0, "year_to": y1, "base_year": b0})
     subtypes = "irrigated vs rainfed" if crop == "Palay" else "white vs yellow"
     insight = "No data for this selection."
     if rows:
@@ -122,71 +132,87 @@ def overview_region_bar(crop, region, year_from, year_to):
         ranked = sorted(totals.items(), key=lambda kv: -kv[1][1])
         grand = sum(v[1] for _, v in ranked)
         top_code, top_total = ranked[0][1]
-        insight = (f"{code_name(top_code)} produced the most {crop.lower()} in {y1}: {top_total / 1e6:.2f}M t, "
+        when = f"in {y1}" if y0 == y1 else f"over {y0}–{y1}"
+        insight = (f"{code_name(top_code)} produced the most {crop.lower()} {when}: {top_total / 1e6:.2f}M t, "
                    f"{top_total / grand:.0%} of the regional total. The top three regions account for "
                    f"{sum(v[1] for _, v in ranked[:3]) / grand:.0%}.")
         if region != "ALL" and region in totals:
             rank = [k for k, _ in ranked].index(region) + 1
             insight += f" {code_name(totals[region][0])} ranks #{rank} of {len(ranked)}."
-    return response(rows, sql, title=f"{crop} production by region, {y1}", year=y1, selected_region=region,
+    summed = "" if y0 == y1 else f" Bars sum production over {y0}–{y1}."
+    return response(rows, sql, title=f"{crop} production by region, {span(y0, y1)}", year=y1, year_from=y0,
+                    base_year=b0, selected_region=region,
                     median_region_total=statistics.median({r["region"]: r["region_total"] for r in rows}.values())
                     if rows else None,
                     subtitle=f"Grouped bars compare {subtypes} output per region, sorted by regional total."
+                             + summed
                              + ("" if region == "ALL" else " The selected region is highlighted."),
                     insight=insight)
 
 
 def overview_island_donut(crop, year_from, year_to):
-    _, y1 = clamp_years(year_from, year_to)
-    rows, sql = db.run_sql("overview/island_donut", {"crop": crop, "year": y1})
+    y0, y1 = clamp_years(year_from, year_to)
+    b0 = base_year(y0, y1)
+    rows, sql = db.run_sql("overview/island_donut", {"crop": crop, "year_from": y0, "year_to": y1, "base_year": b0})
     insight = "No data for this selection."
     if rows:
         top = max(rows, key=lambda r: r["share"])
-        moves = [r for r in rows if r["yoy_change"] is not None]
-        mover = max(moves, key=lambda r: abs(r["yoy_change"])) if moves else None
-        insight = (f"{top['island_group']} grows {top['share']:.0%} of the country's {crop.lower()}."
-                   + (f" {mover['island_group']} changed the most from {y1 - 1} ({pct(mover['yoy_change'], 1, True)})."
+        moves = [r for r in rows if r["change"] is not None]
+        mover = max(moves, key=lambda r: abs(r["change"])) if moves else None
+        when = f"in {y1}" if y0 == y1 else f"over {y0}–{y1}"
+        insight = (f"{top['island_group']} produced {top['share']:.0%} of the country's {crop.lower()} {when}."
+                   + (f" {mover['island_group']} changed the most from {b0} to {y1} ({pct(mover['change'], 1, True)})."
                       if mover else ""))
-    return response(rows, sql, title=f"{crop} share by island group, {y1}", year=y1,
+    return response(rows, sql, title=f"{crop} share by island group, {span(y0, y1)}", year=y1, year_from=y0,
+                    base_year=b0, period_label=span(y0, y1),
                     total=sum(r["production_mt"] for r in rows) if rows else None,
-                    subtitle="Donut of national production split across Luzon, Visayas and Mindanao.",
+                    subtitle="Donut of national production split across Luzon, Visayas and Mindanao"
+                             + ("." if y0 == y1 else f", summed over {y0}–{y1}."),
                     insight=insight)
 
 
 def overview_yield_hist(crop, region, year_from, year_to):
-    _, y1 = clamp_years(year_from, year_to)
-    rows, sql = db.run_sql("overview/yield_hist", {"crop": crop, "region": region, "year": y1,
+    y0, y1 = clamp_years(year_from, year_to)
+    rows, sql = db.run_sql("overview/yield_hist", {"crop": crop, "region": region, "year_from": y0, "year_to": y1,
                                                    "bin_width": BIN_WIDTH})
     where = "the Philippines" if region == "ALL" else place_name(region)
     insight = "No data for this selection."
     if rows:
         r0 = rows[0]
         lo, hi = rows[0], rows[-1]
-        insight = (f"Across {r0['provinces']} provinces the typical {crop.lower()} yield was {r0['median_yield']:.2f} t/ha. "
+        when = f"in {y1}" if y0 == y1 else f"over {y0}–{y1}"
+        insight = (f"Across {r0['provinces']} provinces the typical {crop.lower()} yield {when} was "
+                   f"{r0['median_yield']:.2f} t/ha. "
                    f"The weakest bin starts at {lo['bin_start']:.2f} t/ha ({lo['province_list'].split(', ')[0]}) and "
                    f"the strongest reaches {hi['bin_end']:.2f} t/ha ({hi['province_list'].split(', ')[0]}).")
         if r0["sd_yield"] is not None:
             insight += f" One standard deviation is {r0['sd_yield']:.2f} t/ha."
-    return response(rows, sql, title=f"{crop} provincial yield, {y1}", year=y1, bin_width=BIN_WIDTH,
-                    subtitle=f"Histogram of annual yield across provinces in {where} ({BIN_WIDTH} t/ha bins) "
+    basis = ("annual yield" if y0 == y1 else
+             f"yield over {y0}–{y1} (total production ÷ total area harvested)")
+    return response(rows, sql, title=f"{crop} provincial yield, {span(y0, y1)}", year=y1, year_from=y0,
+                    bin_width=BIN_WIDTH,
+                    subtitle=f"Histogram of {basis} across provinces in {where} ({BIN_WIDTH} t/ha bins) "
                              "with mean, median and ±1 SD.",
                     insight=insight)
 
 
 def overview_quarter_box(crop, region, year_from, year_to):
-    _, y1 = clamp_years(year_from, year_to)
-    rows, sql = db.run_sql("overview/quarter_box", {"crop": crop, "region": region, "year": y1})
+    y0, y1 = clamp_years(year_from, year_to)
+    rows, sql = db.run_sql("overview/quarter_box", {"crop": crop, "region": region, "year_from": y0, "year_to": y1})
     where = "the Philippines" if region == "ALL" else place_name(region)
     insight = "No quarterly data for this selection."
     if rows:
         best = max(rows, key=lambda r: r["median"])
         worst = min(rows, key=lambda r: r["median"])
         n_out = sum(len(r["outliers"]) for r in rows)
+        unit = "province-quarter" if y0 == y1 else "province-year-quarter"
         insight = (f"{best['period']} had the highest median yield ({best['median']:.2f} t/ha) and {worst['period']} "
-                   f"the lowest ({worst['median']:.2f} t/ha). {n_out} province-quarter{'s' if n_out != 1 else ''} "
+                   f"the lowest ({worst['median']:.2f} t/ha). {n_out} {unit}{'s' if n_out != 1 else ''} "
                    "sit outside 1.5 × IQR.")
-    return response(rows, sql, title=f"{crop} yield by quarter, {y1}", year=y1,
-                    subtitle=f"Box plot of provincial yield per quarter in {where}; diamonds mark the mean, "
+    points = "" if y0 == y1 else f", one point per province and year over {y0}–{y1}"
+    return response(rows, sql, title=f"{crop} yield by quarter, {span(y0, y1)}", year=y1, year_from=y0,
+                    period_label=span(y0, y1),
+                    subtitle=f"Box plot of provincial yield per quarter in {where}{points}; diamonds mark the mean, "
                              "circles mark outliers.",
                     insight=insight)
 
