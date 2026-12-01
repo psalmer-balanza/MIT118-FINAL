@@ -12,6 +12,9 @@
   root.classList.add("ab-on");
  
   const SWARM = 8;
+  // Overall tempo (lower = faster) and a spread of per-cursor paces so agents move at different speeds.
+  const TEMPO = 0.55;
+  const PACES = [0.55, 0.7, 0.8, 0.9, 1.05, 1.2, 1.35, 1.55];
   const PER_JOB = 4;
   const MAX_PARTS = 9;
   const COLORS = ["#257de0", "#f47230", "#00b894", "#f2a600", "#8e6cd8", "#ec4647", "#1aa3c9", "#5c8a2e"];
@@ -67,6 +70,7 @@
         dur: 1,
         busy: false,
         jitter: rand(0, Math.PI * 2),
+        pace: PACES[(i * 5) % PACES.length] * rand(0.92, 1.08),
       };
       cursors.push(c);
     }
@@ -123,7 +127,7 @@
       c.from = { x: c.x, y: c.y };
       c.anchor = { el, fx, fy, dx, dy };
       c.t0 = performance.now();
-      c.dur = Math.max(60, dur);
+      c.dur = Math.max(50, dur * TEMPO * c.pace);
       c.arrive = resolve;
     });
   }
@@ -247,7 +251,7 @@
   }
  
   function pump() {
-    while (active < 3 && queue.length) {
+    while (active < 4 && queue.length) {
       queue.sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
       const win = queue.shift();
       active++;
@@ -308,7 +312,7 @@
     const rect = win.getBoundingClientRect();
     const visH = Math.min(rect.height, innerHeight * 0.75);
     const fyMax = rect.height ? visH / rect.height : 1;
-    const drawDur = Math.min(1100, 380 + rect.width * 0.5) * sp;
+    const drawDur = Math.min(1100, 380 + rect.width * 0.5) * sp * TEMPO * lead.pace;
  
     const mq = document.createElement("div");
     mq.className = "ab-marquee";
@@ -320,7 +324,7 @@
     lead.anchor = { el: win, fx: 0, fy: 0 };
     lead.from = null;
     const helpers = team.slice(1);
-    helpers.forEach((c, i) => moveTo(c, win, 1, 0, drawDur * (0.7 + i * 0.1), -70 - i * 16, 10 + i * 10));
+    helpers.forEach((c, i) => moveTo(c, win, 1, 0, (drawDur / (TEMPO * lead.pace)) * (0.7 + i * 0.1), -70 - i * 16, 10 + i * 10));
  
     const t0 = performance.now();
     await new Promise((resolve) => {
@@ -347,7 +351,7 @@
     let gi = 0;
     await Promise.all(
       team.map(async (c, ci) => {
-        await wait(ci * 90 * sp);
+        await wait(ci * 90 * sp * TEMPO);
         while (gi < groups.length) {
           const g = groups[gi++];
           await assemble(c, g, sp);
@@ -368,14 +372,14 @@
     }
     await moveTo(c, first, 0.02, 0.5, rand(260, 420) * sp, 0, 0);
     click(c);
-    const dur = Math.min(900, 260 + r.width * 0.45) * sp;
+    const dur = Math.min(900, 260 + r.width * 0.45) * sp * TEMPO * c.pace;
     for (const p of group) reveal(p, dur);
     c.from = { x: c.x, y: c.y };
     c.anchor = { el: first, fx: 0.98, fy: 0.5 };
     c.t0 = performance.now();
     c.dur = dur;
     await new Promise((res) => (c.arrive = res));
-    await wait(60 * sp);
+    await wait(60 * sp * TEMPO * c.pace);
   }
  
   function reveal(p, dur) {

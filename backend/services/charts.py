@@ -110,6 +110,14 @@ def overview_trend(crop, region, year_from, year_to, metric):
                     insight=insight)
 
 
+def overview_raw_quarters():
+    rows, sql = db.run_sql("overview/raw_quarters")
+    last = rows[-1] if rows else None
+    return response(rows, sql, title="Raw PSA data: national production per quarter",
+                    subtitle="Every quarterly row for the Philippines, palay and corn, as published.",
+                    last_period=f"{last['year']} Q{last['quarter']}" if last else None)
+
+
 def base_year(y0: int, y1: int) -> int:
     """Year the change is measured from: the first year of the range, or the prior year for a single-year range."""
     return y0 if y1 > y0 else y1 - 1

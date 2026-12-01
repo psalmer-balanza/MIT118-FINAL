@@ -10,12 +10,20 @@
 <link rel="stylesheet" href="css/dashboard.css">
 <link rel="stylesheet" href="css/agentBuild.css">
 <link rel="stylesheet" href="css/desktop.css">
+<link rel="stylesheet" href="css/crt.css">
+<script>(function () {
+  var q = location.search, seated = false;
+  try { seated = sessionStorage.getItem('crt-seated') === '1'; } catch (e) { /* storage blocked */ }
+  if (!/[?&]nocrt\b/.test(q) && matchMedia('(min-width: 701px)').matches && (!seated || /[?&]crt\b/.test(q))) document.documentElement.classList.add('crt-boot');
+})();</script>
+<script type="importmap">{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script src="js/agentBuild.js"></script>
 <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
 <script src="js/vista_bubbles.js"></script>
 <script type="module" src="js/main.js"></script>
 <script type="module" src="js/desktop.js"></script>
+<script type="module" src="js/crt.js"></script>
 </head>
 <body class="desktop logged-out">
 <div class="logon" id="logon" role="dialog" aria-modal="true" aria-labelledby="logon-title">
@@ -64,69 +72,58 @@
       </div>
       <div class="logon-card">
         <h2>How to use it</h2>
-        <p>Every page is its own window: drag it by the title bar, resize it from the corner, snap it to a screen edge, or minimize it to the taskbar. The Filters window drives all of them.</p>
+        <p>Open a page from the taskbar or a desktop icon. Each page is its own window with its filters on the left: drag it by the title bar, resize it from the corner, snap it to a screen edge, or minimize it to the taskbar. Filters stay in sync across pages.</p>
       </div>
     </section>
   </div>
   <footer class="logon-foot">
     <label class="logon-skip"><input type="checkbox" id="logon-skip"> Skip this screen next time</label>
     <span class="logon-brand">MIT118 <b>Group</b></span>
+    <button type="button" class="logon-office crt-only" onclick="document.dispatchEvent(new CustomEvent('crt:stand'))">Back to the office</button>
     <span class="logon-credit">Wallpaper: original rice-terrace illustration</span>
   </footer>
 </div>
-
-<section class="window glass desk-window filters-window" id="win-filters" data-win="filters" aria-label="Filters">
-  <div class="title-bar">
-    <div class="title-bar-text"><span class="orb" aria-hidden="true"></span>Filters</div>
-  </div>
-  <div class="window-body has-space">
-    <aside class="sidebar" id="sidebar" aria-label="Global filters">
-      <fieldset data-tabs="overview insights predictive forecast">
-        <legend>Crop</legend>
-        <div class="crop-tabs" id="f-crop">
-          <button type="button" data-value="Palay" aria-pressed="true"><span class="swatch" style="background:var(--palay)"></span>Palay</button>
-          <button type="button" data-value="Corn" aria-pressed="false"><span class="swatch" style="background:var(--corn)"></span>Corn</button>
-        </div>
-      </fieldset>
-      <fieldset data-tabs="overview insights predictive forecast">
-        <legend>Region</legend>
-        <select id="f-region" aria-label="Region"></select>
-        <p class="hint" id="f-region-hint"></p>
-      </fieldset>
-      <fieldset data-tabs="overview insights predictive forecast">
-        <legend>Years <output class="years-out" id="o-years"></output></legend>
-        <div class="range-pair">
-          <label for="f-year-from" class="field-label">From</label>
-          <input type="range" id="f-year-from" step="1">
-          <label for="f-year-to" class="field-label">To</label>
-          <input type="range" id="f-year-to" step="1">
-        </div>
-        <p class="hint" id="f-years-hint"></p>
-      </fieldset>
-      <fieldset data-tabs="overview forecast">
-        <legend>Measure</legend>
-        <select id="f-metric" aria-label="Measure"></select>
-      </fieldset>
-      <fieldset data-tabs="overview insights predictive forecast" id="highlight-box" hidden>
-        <legend>Cross-filter</legend>
-        <div class="highlight-chip"><span id="highlight-text"></span><button type="button" id="highlight-clear">Clear</button></div>
-      </fieldset>
-      <button type="button" id="f-reset">Reset filters</button>
-      <p class="hint" id="tab-hint"></p>
-    </aside>
-  </div>
-  <div class="status-bar">
-    <p class="status-bar-field">Source: PSA OpenSTAT, 1987–2026</p>
-    <p class="status-bar-field" id="status-selection"></p>
-    <p class="status-bar-field" id="status-api">Connecting…</p>
-  </div>
-</section>
 
 <section class="window glass desk-window page-window" id="win-overview" data-win="overview" aria-label="Overview">
   <div class="title-bar">
     <div class="title-bar-text"><span class="orb" aria-hidden="true"></span>Overview · Palay &amp; Corn Production Explorer</div>
   </div>
-  <div class="window-body has-space">
+  <div class="window-body has-space app">
+    <aside class="sidebar" data-tab="overview" aria-label="Filters">
+      <fieldset>
+        <legend>Crop</legend>
+        <div class="crop-tabs" data-f="crop">
+          <button type="button" data-value="Palay" aria-pressed="true"><span class="swatch" style="background:var(--palay)"></span>Palay</button>
+          <button type="button" data-value="Corn" aria-pressed="false"><span class="swatch" style="background:var(--corn)"></span>Corn</button>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Region</legend>
+        <select data-f="region" aria-label="Region"></select>
+        <p class="hint" data-f="region-hint"></p>
+      </fieldset>
+      <fieldset>
+        <legend>Years <output class="years-out" data-f="years"></output></legend>
+        <div class="range-pair">
+          <label for="f-overview-from" class="field-label">From</label>
+          <input type="range" id="f-overview-from" data-f="year-from" step="1">
+          <label for="f-overview-to" class="field-label">To</label>
+          <input type="range" id="f-overview-to" data-f="year-to" step="1">
+        </div>
+        <p class="hint" data-f="years-hint"></p>
+      </fieldset>
+      <fieldset>
+        <legend>Measure</legend>
+        <select data-f="metric" aria-label="Measure"></select>
+      </fieldset>
+      <fieldset data-f="hl-box" hidden>
+        <legend>Cross-filter</legend>
+        <div class="highlight-chip"><span data-f="hl-text"></span><button type="button" data-f="hl-clear">Clear</button></div>
+      </fieldset>
+      <button type="button" data-f="reset">Reset filters</button>
+      <p class="hint" data-f="tab-hint"></p>
+    </aside>
+    <div class="page-main">
   <article class="tab-panel" id="tab-overview">
           <div class="metric-row" id="kpi-overview" aria-label="Metric cards"></div>
           <div class="chart-grid">
@@ -137,6 +134,12 @@
             <div class="chart-window" data-chart="quarter_box" data-title="Quarterly yield spread"></div>
           </div>
         </article>
+    </div>
+  </div>
+  <div class="status-bar">
+    <p class="status-bar-field">Source: PSA OpenSTAT, 1987–2026</p>
+    <p class="status-bar-field st-selection"></p>
+    <p class="status-bar-field st-api">Connecting…</p>
   </div>
 </section>
 
@@ -144,7 +147,38 @@
   <div class="title-bar">
     <div class="title-bar-text"><span class="orb" aria-hidden="true"></span>More insights · Palay &amp; Corn Production Explorer</div>
   </div>
-  <div class="window-body has-space">
+  <div class="window-body has-space app">
+    <aside class="sidebar" data-tab="insights" aria-label="Filters">
+      <fieldset>
+        <legend>Crop</legend>
+        <div class="crop-tabs" data-f="crop">
+          <button type="button" data-value="Palay" aria-pressed="true"><span class="swatch" style="background:var(--palay)"></span>Palay</button>
+          <button type="button" data-value="Corn" aria-pressed="false"><span class="swatch" style="background:var(--corn)"></span>Corn</button>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Region</legend>
+        <select data-f="region" aria-label="Region"></select>
+        <p class="hint" data-f="region-hint"></p>
+      </fieldset>
+      <fieldset>
+        <legend>Years <output class="years-out" data-f="years"></output></legend>
+        <div class="range-pair">
+          <label for="f-insights-from" class="field-label">From</label>
+          <input type="range" id="f-insights-from" data-f="year-from" step="1">
+          <label for="f-insights-to" class="field-label">To</label>
+          <input type="range" id="f-insights-to" data-f="year-to" step="1">
+        </div>
+        <p class="hint" data-f="years-hint"></p>
+      </fieldset>
+      <fieldset data-f="hl-box" hidden>
+        <legend>Cross-filter</legend>
+        <div class="highlight-chip"><span data-f="hl-text"></span><button type="button" data-f="hl-clear">Clear</button></div>
+      </fieldset>
+      <button type="button" data-f="reset">Reset filters</button>
+      <p class="hint" data-f="tab-hint"></p>
+    </aside>
+    <div class="page-main">
   <article class="tab-panel" id="tab-insights">
           <div class="chart-grid">
             <div class="chart-window" data-chart="harvest_calendar" data-title="Harvest calendar"></div>
@@ -155,6 +189,12 @@
             <div class="chart-window" data-chart="treemap" data-title="Where production is concentrated"></div>
           </div>
         </article>
+    </div>
+  </div>
+  <div class="status-bar">
+    <p class="status-bar-field">Source: PSA OpenSTAT, 1987–2026</p>
+    <p class="status-bar-field st-selection"></p>
+    <p class="status-bar-field st-api">Connecting…</p>
   </div>
 </section>
 
@@ -162,7 +202,38 @@
   <div class="title-bar">
     <div class="title-bar-text"><span class="orb" aria-hidden="true"></span>Predictive model · Palay &amp; Corn Production Explorer</div>
   </div>
-  <div class="window-body has-space">
+  <div class="window-body has-space app">
+    <aside class="sidebar" data-tab="predictive" aria-label="Filters">
+      <fieldset>
+        <legend>Crop</legend>
+        <div class="crop-tabs" data-f="crop">
+          <button type="button" data-value="Palay" aria-pressed="true"><span class="swatch" style="background:var(--palay)"></span>Palay</button>
+          <button type="button" data-value="Corn" aria-pressed="false"><span class="swatch" style="background:var(--corn)"></span>Corn</button>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Region</legend>
+        <select data-f="region" aria-label="Region"></select>
+        <p class="hint" data-f="region-hint"></p>
+      </fieldset>
+      <fieldset>
+        <legend>Years <output class="years-out" data-f="years"></output></legend>
+        <div class="range-pair">
+          <label for="f-predictive-from" class="field-label">From</label>
+          <input type="range" id="f-predictive-from" data-f="year-from" step="1">
+          <label for="f-predictive-to" class="field-label">To</label>
+          <input type="range" id="f-predictive-to" data-f="year-to" step="1">
+        </div>
+        <p class="hint" data-f="years-hint"></p>
+      </fieldset>
+      <fieldset data-f="hl-box" hidden>
+        <legend>Cross-filter</legend>
+        <div class="highlight-chip"><span data-f="hl-text"></span><button type="button" data-f="hl-clear">Clear</button></div>
+      </fieldset>
+      <button type="button" data-f="reset">Reset filters</button>
+      <p class="hint" data-f="tab-hint"></p>
+    </aside>
+    <div class="page-main">
   <article class="tab-panel" id="tab-predictive">
           <div class="toolbar" id="pred-toolbar">
             <div class="field field-md">
@@ -213,6 +284,12 @@
             </div>
           </div>
         </article>
+    </div>
+  </div>
+  <div class="status-bar">
+    <p class="status-bar-field">Source: PSA OpenSTAT, 1987–2026</p>
+    <p class="status-bar-field st-selection"></p>
+    <p class="status-bar-field st-api">Connecting…</p>
   </div>
 </section>
 
@@ -220,7 +297,42 @@
   <div class="title-bar">
     <div class="title-bar-text"><span class="orb" aria-hidden="true"></span>Forecast · Palay &amp; Corn Production Explorer</div>
   </div>
-  <div class="window-body has-space">
+  <div class="window-body has-space app">
+    <aside class="sidebar" data-tab="forecast" aria-label="Filters">
+      <fieldset>
+        <legend>Crop</legend>
+        <div class="crop-tabs" data-f="crop">
+          <button type="button" data-value="Palay" aria-pressed="true"><span class="swatch" style="background:var(--palay)"></span>Palay</button>
+          <button type="button" data-value="Corn" aria-pressed="false"><span class="swatch" style="background:var(--corn)"></span>Corn</button>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Region</legend>
+        <select data-f="region" aria-label="Region"></select>
+        <p class="hint" data-f="region-hint"></p>
+      </fieldset>
+      <fieldset>
+        <legend>Years <output class="years-out" data-f="years"></output></legend>
+        <div class="range-pair">
+          <label for="f-forecast-from" class="field-label">From</label>
+          <input type="range" id="f-forecast-from" data-f="year-from" step="1">
+          <label for="f-forecast-to" class="field-label">To</label>
+          <input type="range" id="f-forecast-to" data-f="year-to" step="1">
+        </div>
+        <p class="hint" data-f="years-hint"></p>
+      </fieldset>
+      <fieldset>
+        <legend>Measure</legend>
+        <select data-f="metric" aria-label="Measure"></select>
+      </fieldset>
+      <fieldset data-f="hl-box" hidden>
+        <legend>Cross-filter</legend>
+        <div class="highlight-chip"><span data-f="hl-text"></span><button type="button" data-f="hl-clear">Clear</button></div>
+      </fieldset>
+      <button type="button" data-f="reset">Reset filters</button>
+      <p class="hint" data-f="tab-hint"></p>
+    </aside>
+    <div class="page-main">
   <article class="tab-panel" id="tab-forecast">
           <div class="toolbar" id="fc-toolbar">
             <div class="field field-md"><label for="fc-h">Forecast horizon <output id="o-fc-h"></output></label><input type="range" id="fc-h" min="2030" max="2050" step="1"></div>
@@ -285,7 +397,7 @@
             <div class="chart-window span-6" data-chart="err" data-title="Error map: which series are hardest to forecast?" data-source="artifacts · backtest.json">
               <dl class="how after-chart"><dt>How to read</dt><dd>Each bubble is one area and crop: left to right is forecast error 1–5 years ahead, bottom to top is how often its 95% band held, size is last-year production. <b>Click one</b> to load it everywhere (crop and region filters) with its worst backtest overlaid on the fan chart, and to highlight that region in the other tabs.</dd></dl>
             </div>
-            <div class="chart-window span-6" data-chart="modelcard" data-title="Pipeline, model card and SQL audit" data-source="backend/etl/sql" data-custom="true">
+            <div class="chart-window span-6" data-chart="modelcard" data-title="Pipeline, model card and SQL audit" data-source="backend/etl/sql" data-custom="true" data-nosql="true">
               <div class="model-card" id="modelcard"></div>
               <details class="sql-preview"><summary>ETL step 0 · Combine the raw PSA files (SQL)</summary><pre class="sql-code" id="sql-00"></pre></details>
               <details class="sql-preview"><summary>ETL step 1 · Clean annual rows (SQL)</summary><pre class="sql-code" id="sql-01"></pre></details>
@@ -294,13 +406,18 @@
             </div>
           </div>
         </article>
+    </div>
+  </div>
+  <div class="status-bar">
+    <p class="status-bar-field">Source: PSA OpenSTAT, 1987–2026</p>
+    <p class="status-bar-field st-selection"></p>
+    <p class="status-bar-field st-api">Connecting…</p>
   </div>
 </section>
 
 <nav class="taskbar" aria-label="Pages">
   <button type="button" class="start" aria-label="Start" id="start-orb"></button>
   <div class="tasks">
-    <button type="button" class="task" data-win="filters">Filters</button>
     <button type="button" class="task" data-win="overview" aria-current="true">Overview</button>
     <button type="button" class="task" data-win="insights">More <span class="lbl-long">insights</span></button>
     <button type="button" class="task" data-win="predictive">Predictive <span class="lbl-long">model</span></button>

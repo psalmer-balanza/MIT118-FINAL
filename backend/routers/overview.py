@@ -52,3 +52,8 @@ def quarter_box(f: Filters = Depends()):
 @router.get("/kpis", response_model=ChartResponse)
 def kpis(f: Filters = Depends()):
     return charts.overview_kpis(f.crop, f.region, f.year_from, f.year_to, f.metric)
+
+
+@router.get("/raw_quarters", response_model=ChartResponse)
+def raw_quarters():
+    return charts.overview_raw_quarters()

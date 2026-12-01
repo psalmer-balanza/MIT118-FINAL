@@ -40,7 +40,7 @@ function mountWindows() {
         <div class="${node.dataset.kind === 'd3' ? 'd3-chart' : 'chart'}" id="${key}-graph"></div>
         <p class="insight" id="${key}-insight"></p>`}
         <div class="slot-after"></div>
-        <details class="sql-preview"><summary>View SQL query</summary><pre class="sql-code" id="${key}-sql"></pre></details>
+        ${node.dataset.nosql === 'true' ? '' : `<details class="sql-preview"><summary>View SQL query</summary><pre class="sql-code" id="${key}-sql"></pre></details>`}
       </div>
       <div class="status-bar">
         <p class="status-bar-field" id="${key}-rows"></p>
@@ -107,7 +107,7 @@ function wire() {
 
 function apiStatus({ ok, ms, error }) {
   const text = ok ? `API connected · last response ${ms} ms` : `API error: ${error}`;
-  $('status-api').textContent = text;
+  document.querySelectorAll('.st-api').forEach(el => { el.textContent = text; });
   $('taskbar-api').textContent = ok ? `API ${ms} ms` : 'API error';
   $('taskbar-api').classList.toggle('is-error', !ok);
 }
@@ -119,7 +119,7 @@ async function boot() {
   try {
     meta = await api.get('meta');
   } catch (err) {
-    $('status-api').textContent = 'Cannot reach the API. Start it with: uvicorn backend.main:app';
+    document.querySelectorAll('.st-api').forEach(el => { el.textContent = 'Cannot reach the API. Start it with: uvicorn backend.main:app'; });
     console.error(err);
     return;
   }

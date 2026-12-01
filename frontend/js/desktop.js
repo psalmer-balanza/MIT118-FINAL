@@ -20,8 +20,8 @@ const store = {
 const session = (() => { try { return sessionStorage; } catch (e) { return null; } })();
 
 const PAGES = ['overview', 'insights', 'predictive', 'forecast'];
-const WINS = ['filters', ...PAGES];
-const TITLE = { filters: 'Filters', overview: 'Overview', insights: 'More insights', predictive: 'Predictive model', forecast: 'Forecast' };
+const WINS = [...PAGES];
+const TITLE = { overview: 'Overview', insights: 'More insights', predictive: 'Predictive model', forecast: 'Forecast' };
 const TASKBAR_H = 40;
 
 const taskbar = $('.taskbar');
@@ -38,6 +38,7 @@ const ICON = {
   insights: frame('<path d="M7 28 L14 21 L20 24 L27 15 L33 17" fill="none" stroke="#257de0" stroke-width="2.4" stroke-linejoin="round"/>'),
   predictive: frame('<circle cx="14" cy="22" r="5" fill="#ec4647" opacity=".8"/><circle cx="25" cy="20" r="6" fill="#00b894" opacity=".8"/><path d="M8 30 Q20 12 33 28" fill="none" stroke="#1e395b" stroke-width="1.6" stroke-dasharray="3 2"/>'),
   forecast: frame('<path d="M18 22 L34 14 L34 30 Z" fill="#00b894" opacity=".35"/><path d="M6 26 L12 23 L18 22 L34 22" fill="none" stroke="#257de0" stroke-width="2.2"/>'),
+  office: '<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="5" width="30" height="23" rx="3" fill="#e2dcc8" stroke="#6b6655"/><rect x="9" y="8.5" width="22" height="15" fill="#1b3a5c"/><path d="M11 20 L16 15 L20 18 L27 11" fill="none" stroke="#7cd07a" stroke-width="1.8"/><path d="M14 28 h12 l2 5 H12 z" fill="#cfc8b2" stroke="#6b6655"/><rect x="8" y="33" width="24" height="3" rx="1" fill="#e9e4d2" stroke="#6b6655"/></svg>',
   bin: '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M9 11 h22 l-2.5 24 h-17 z" fill="rgba(220,240,255,.75)" stroke="#5f7f9e"/><rect x="7" y="7" width="26" height="5" rx="2" fill="#c9dcec" stroke="#5f7f9e"/><path d="M15 15 l1 16 M20 15 v16 M25 15 l-1 16" stroke="#7d9ab5"/></svg>',
   binFull: '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M9 11 h22 l-2.5 24 h-17 z" fill="rgba(220,240,255,.75)" stroke="#5f7f9e"/><rect x="12" y="4" width="12" height="9" fill="#fff" stroke="#8a8f98" transform="rotate(-12 18 8)"/><rect x="19" y="5" width="11" height="8" fill="#fef7d6" stroke="#8a8f98" transform="rotate(10 24 9)"/><rect x="7" y="9" width="26" height="4" rx="2" fill="#c9dcec" stroke="#5f7f9e"/><path d="M15 16 l1 15 M20 16 v15 M25 16 l-1 15" stroke="#7d9ab5"/></svg>',
 };
@@ -97,8 +98,11 @@ const ro = new ResizeObserver(entries => entries.forEach(e => {
   const t = e.target;
   if (t.classList.contains('page-window')) {
     const w = e.contentRect.width;
-    t.classList.toggle('pw-mid', w < 1200);
-    t.classList.toggle('pw-narrow', w < 1000);
+    // The filter pane takes ~244px, so the chart grid breakpoints sit that much wider.
+    t.classList.toggle('pw-stack', w < 900);
+    const main = w < 900 ? w : w - 244;
+    t.classList.toggle('pw-mid', main < 1200);
+    t.classList.toggle('pw-narrow', main < 1000);
     t.classList.toggle('pw-phone', w < 600);
   }
   refit(t, 140);
@@ -155,11 +159,10 @@ const nameOf = win => win.dataset.win;
 function desk() { return { w: innerWidth, h: innerHeight - TASKBAR_H }; }
 function defaultGeom(name) {
   const { w, h } = desk();
-  const side = w >= 1100 ? 290 : 8;
-  if (name === 'filters') return { left: 8, top: 8, width: 274, height: h - 16 };
   const i = PAGES.indexOf(name);
-  const off = i * 30;
-  return { left: side + off, top: 8 + off, width: Math.max(560, w - side - 8 - off - (i ? 40 : 0)), height: Math.max(320, h - 16 - off - (i ? 30 : 0)) };
+  const off = i * 32;
+  const left = Math.max(8, Math.min(110, w * 0.07)) + off;
+  return { left, top: 8 + off, width: Math.max(560, w - left - 24 - (3 - i) * 8), height: Math.max(320, h - 16 - off - (3 - i) * 6) };
 }
 function applyGeom(win, g) {
   const { w, h } = desk();
@@ -561,11 +564,12 @@ function thumbnail(win, maxW = 220, maxH = 140) {
   clone.removeAttribute('id');
   clone.style.cssText = '';
   $$('[id]', clone).forEach(n => n.removeAttribute('id'));
-  const body = $(':scope > .window-body', win);
   scaler.appendChild(clone);
   root.appendChild(scaler);
-  const cb = $(':scope > .window-body', clone);
-  if (cb && body) requestAnimationFrame(() => { cb.scrollTop = body.scrollTop; });
+  // Keep the preview scrolled to where the real window is.
+  const src = $$('.window-body, .page-main', win);
+  const dst = $$('.window-body, .page-main', clone);
+  requestAnimationFrame(() => src.forEach((el, k) => { if (dst[k] && el.scrollTop) dst[k].scrollTop = el.scrollTop; }));
   return host;
 }
 function peekTargetOf(btn) {
@@ -703,6 +707,7 @@ function openStart() {
       <button data-act="desk">Show desktop</button>
       <button data-act="bg">Background: ${rice ? 'Rice terraces' : 'Aero'}</button>
       <button data-act="wall">Animation: ${anim ? 'On' : 'Off'}</button>
+      <button data-act="office" class="crt-only">Back to the office</button>
       <span class="sm-spacer"></span>
       <button data-act="switch">Switch crop…</button>
       <button data-act="logoff" class="sm-power">Log off</button>
@@ -721,6 +726,7 @@ function openStart() {
       desk: toggleDesktop,
       bg: toggleBackground,
       wall: toggleWallpaper,
+      office: toOffice,
       switch: () => logOff(),
       logoff: () => logOff(),
     })[b.dataset.act]?.();
@@ -735,8 +741,7 @@ function sideBySide() {
   const open = PAGES.filter(shown);
   if (!open.length) return;
   const { w, h } = desk();
-  const side = shown('filters') && w >= 1100 ? 276 : 0;
-  if (side) applyGeom(W('filters'), { left: 0, top: 0, width: side, height: h });
+  const side = 0;
   const cols = open.length <= 2 ? open.length : 2;
   const rows = Math.ceil(open.length / cols);
   open.forEach((n, i) => {
@@ -755,21 +760,24 @@ function sideBySide() {
    Desktop icons, balloon, wallpaper
    ===================================================================== */
 let binIcon = null;
+// Leave the desk: crt.js flies the camera back out to the 3D office.
+function toOffice() { document.dispatchEvent(new CustomEvent('crt:stand')); }
 function buildIcons() {
   const wrap = document.createElement('div');
   wrap.className = 'desk-icons';
   wrap.setAttribute('aria-label', 'Desktop');
   const items = [
     ...PAGES.map(n => [TITLE[n], ICON[n], () => openWin(n)]),
-    [TITLE.filters, ICON.filters, () => openWin('filters')],
     ['Recycle Bin', ICON.bin, reopenClosed],
+    ['Office', ICON.office, toOffice],
   ];
   items.forEach(([label, icon, run]) => {
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'desk-icon';
+    b.className = label === 'Office' ? 'desk-icon crt-only' : 'desk-icon';
     b.innerHTML = `${icon}<span>${label}</span>`;
-    b.title = label === 'Recycle Bin' ? 'Double-click to put closed charts back' : `Double-click to open ${label}`;
+    b.title = label === 'Recycle Bin' ? 'Double-click to put closed charts back'
+      : label === 'Office' ? 'Double-click to stand up and go back to the office' : `Double-click to open ${label}`;
     b.addEventListener('click', e => {
       $$('.desk-icon', wrap).forEach(x => x.classList.toggle('is-sel', x === b));
       if (e.pointerType === 'touch' || e.detail === 0) run();
@@ -895,21 +903,15 @@ async function signIn(crop, { instant = false } = {}) {
   if (top) focusWin(top);
   syncTaskbar();
 }
+// After sign-in the desktop starts empty: pages open from the taskbar, desktop icons or Start menu.
 function firstLayout() {
   layoutDefault();
-  const hash = (location.hash || '').replace('#', '');
-  const page = PAGES.includes(hash) ? hash : 'overview';
   WINS.forEach(n => W(n).classList.add('is-closed'));
-  const narrow = innerWidth < 1100;
-  W('filters').classList.remove('is-closed');
-  if (narrow) { W('filters').classList.add('is-min'); W('filters').dataset.pw = 268; W('filters').dataset.ph = innerHeight - 56; }
-  openWin(page, { animateIt: !reduceMotion() });
-  if (!narrow) W('filters').style.zIndex = String(++zTop - 2);
   if (!session || !store.get('w7-tip', session)) {
     store.set('w7-tip', '1', session || localStorage);
-    setTimeout(() => balloon('Every page is a window', narrow
-      ? 'Use the taskbar to switch between Filters and the pages.'
-      : 'Drag a title bar to move a window, drag it to a screen edge to snap it, and hover a taskbar button for a preview.'), 900);
+    setTimeout(() => balloon('Open a page to begin', isMobile()
+      ? 'Tap a page on the taskbar or a desktop icon.'
+      : 'Double-click a desktop icon or click a page on the taskbar. Each page opens in its own window with its filters built in.'), 700);
   }
 }
 

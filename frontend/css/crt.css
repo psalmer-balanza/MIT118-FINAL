@@ -1,0 +1,69 @@
+/* 3D CRT office intro (crt.js): the live desktop is projected onto the office monitor. */
+html.crt-boot, html.crt-room, html.crt-zoom { background: #0a0b0f; }
+html.crt-boot body { visibility: hidden; }
+html.crt-room body, html.crt-zoom body {
+  position: relative; z-index: 1; transform-origin: 0 0; overflow: hidden;
+}
+
+#crt-canvas {
+  display: none; position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0;
+}
+html.crt-room #crt-canvas, html.crt-zoom #crt-canvas { display: block; }
+
+/* Click catcher, loading text and hint, above the projected page. */
+#crt-catch {
+  display: none; position: fixed; inset: 0; z-index: 2; cursor: default;
+  font: 700 15px/1.3 "Courier New", ui-monospace, monospace; color: #f3f0e2; letter-spacing: .04em;
+  text-shadow: 2px 2px 0 #000;
+}
+html.crt-boot #crt-catch, html.crt-room #crt-catch, html.crt-zoom #crt-catch { display: block; }
+html.crt-zoom #crt-catch { cursor: progress; }
+#crt-catch.is-hot { cursor: pointer; }
+.crt-fade {
+  position: absolute; inset: 0; background: #000; pointer-events: none;
+  transition: opacity .9s ease-out;
+}
+html.crt-ready .crt-fade { opacity: 0; }
+.crt-loading { position: absolute; left: 24px; bottom: 20px; margin: 0; }
+html.crt-room .crt-loading, html.crt-zoom .crt-loading { display: none; }
+.crt-hint {
+  position: absolute; left: 50%; bottom: 7vh; transform: translateX(-50%);
+  display: none; flex-direction: column; align-items: center; gap: 4px; white-space: nowrap;
+}
+html.crt-room:not(.crt-reading) .crt-hint:not(.crt-hint-board),
+html.crt-room.crt-reading .crt-hint-board { display: flex; animation: crt-blink 1.6s steps(2, jump-none) infinite; }
+html.crt-away body { visibility: hidden; }
+.crt-hint .crt-sit, .crt-hint .crt-back {
+  font: inherit; color: inherit; letter-spacing: inherit; text-shadow: inherit; cursor: pointer;
+  background: rgba(0, 0, 0, .45); border: 2px solid #f3f0e2; padding: 6px 14px; border-radius: 0; box-shadow: none;
+  min-height: 0; min-width: 0;
+}
+.crt-hint button::before, .crt-hint button::after { content: none !important; }
+.crt-hint button:hover, .crt-hint button:focus-visible { background: #f3f0e2; color: #10141a; text-shadow: none; outline: none; }
+.crt-sub { font-size: 12px; opacity: .8; }
+#crt-catch .crt-hint-board { bottom: auto; top: 2.5vh; }
+@keyframes crt-blink { 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { html.crt-room .crt-hint { animation: none; } }
+
+/* Tray button to stand up from the desk. */
+.taskbar .crt-stand {
+  min-width: 0; min-height: 0; width: 30px; height: 30px; padding: 0; margin-right: 4px;
+  display: inline-grid; place-items: center; background: transparent; border: 1px solid transparent; border-radius: 3px;
+  box-shadow: none; cursor: pointer;
+}
+.taskbar .crt-stand::before, .taskbar .crt-stand::after { content: none !important; }
+.taskbar .crt-stand:hover, .taskbar .crt-stand:focus-visible {
+  background: linear-gradient(rgba(255, 255, 255, .28), rgba(255, 255, 255, .08)); border-color: rgba(255, 255, 255, .45); outline: none;
+}
+.taskbar .crt-stand svg { width: 20px; height: 20px; }
+html.crt-off .taskbar .crt-stand { display: none; }
+@media (max-width: 700px) { .taskbar .crt-stand { display: none; } }
+
+/* "Back to the office" entries (Start menu, desktop icon, logon screen) only when the office can load. */
+html:not(.crt-avail) .crt-only { display: none !important; }
+.logon-office {
+  font: inherit; color: inherit; background: none; border: 0; box-shadow: none; padding: 2px 6px; min-width: 0; min-height: 0;
+  text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+}
+.logon-office::before, .logon-office::after { content: none !important; }
+.logon-office:hover, .logon-office:focus-visible { background: rgba(255, 255, 255, .14); outline: none; }

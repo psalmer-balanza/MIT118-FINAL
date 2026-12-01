@@ -245,9 +245,6 @@ body.desktop { padding: 0; }
 body.logged-out .desk-window, body.logged-out .desk-icons { display: none !important; }
 
 .page-window .tab-panel { padding: 2px 0 6px; min-height: 0; }
-.filters-window .sidebar {
-  position: static; max-height: none; overflow: visible; display: flex !important; flex-direction: column; padding: 0;
-}
 
 /* Grid follows the window width (classes set by desktop.js), mirroring dashboard.css breakpoints */
 .pw-mid #tab-predictive .chart-grid > .w-roc,
@@ -407,9 +404,19 @@ body .logon-tile:not(:hover) { border-color: transparent; }
   .logon-wall * , .logon-spinner { animation: none !important; }
 }
 
-.filters-window > .status-bar { flex-wrap: wrap; }
-.filters-window > .status-bar .status-bar-field { flex: 1 1 100%; }
-.filters-window > .status-bar .status-bar-field:empty { display: none; }
-.filters-window { min-width: 240px; }
 body .logon-tile:focus { background: linear-gradient(rgba(255, 255, 255, .22), rgba(255, 255, 255, .06)); box-shadow: none; }
 body .logon-tile:focus:not(:focus-visible):not(:hover) { background: none; border-color: transparent; }
+
+/* Filters live inside each page window: a left pane that scrolls on its own, beside the page */
+.page-window > .window-body.app { display: flex; gap: 12px; overflow: hidden; align-items: stretch; }
+.page-window .sidebar {
+  flex: none; width: 232px; position: static; max-height: none; overflow: auto; overscroll-behavior: contain;
+  display: flex !important; flex-direction: column; gap: 10px; padding: 2px 4px 8px 2px;
+}
+.page-window .page-main { flex: 1 1 auto; min-width: 0; overflow: auto; overscroll-behavior: contain; padding-right: 2px; }
+.page-window.pw-stack > .window-body.app { display: block; overflow: auto; }
+.page-window.pw-stack .sidebar { width: auto; overflow: visible; display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 10px; }
+.page-window.pw-stack .page-main { overflow: visible; }
+.page-window.pw-phone .sidebar { grid-template-columns: 1fr; }
+.page-window > .status-bar .st-api:empty, .page-window > .status-bar .st-selection:empty { display: none; }
+.page-window.pw-phone > .status-bar .status-bar-field:first-child { display: none; }
